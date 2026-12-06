@@ -33,6 +33,9 @@ public final class GlSceneSnapshot {
     public float moonIllumination;
     public float moonPhaseAngleRadians;
     public float moonAltitude;
+    public float moonLightRotationRadians;
+    public int localHour = -1;
+    public int localDayOfYear;
 
     public float starVisibility;
 
@@ -50,6 +53,9 @@ public final class GlSceneSnapshot {
     public float rainIntensity;
     public float drizzleIntensity;
     public float snowIntensity;
+    public float iceIntensity;
+    public float hailIntensity;
+    public float snowGrainIntensity;
     public float fogIntensity;
     public float stormIntensity;
     public float airHazeIntensity;
@@ -315,7 +321,7 @@ public final class GlSceneSnapshot {
     /** Creates one reusable internal copy; never call this from the per-frame hot path. */
     @NonNull
     static GlSceneSnapshot reusableCopyOf(@NonNull GlSceneSnapshot source) {
-        return new GlSceneSnapshot(
+        GlSceneSnapshot copy = new GlSceneSnapshot(
                 source.topR, source.topG, source.topB,
                 source.midR, source.midG, source.midB,
                 source.horizonR, source.horizonG, source.horizonB,
@@ -348,6 +354,13 @@ public final class GlSceneSnapshot {
                 source.visibilityFactor,
                 source.parallax
         );
+        copy.moonLightRotationRadians = source.moonLightRotationRadians;
+        copy.iceIntensity = source.iceIntensity;
+        copy.hailIntensity = source.hailIntensity;
+        copy.snowGrainIntensity = source.snowGrainIntensity;
+        copy.localHour = source.localHour;
+        copy.localDayOfYear = source.localDayOfYear;
+        return copy;
     }
 
     void copyFrom(@NonNull GlSceneSnapshot source) {
@@ -370,6 +383,9 @@ public final class GlSceneSnapshot {
         moonIllumination = source.moonIllumination;
         moonPhaseAngleRadians = source.moonPhaseAngleRadians;
         moonAltitude = source.moonAltitude;
+        moonLightRotationRadians = source.moonLightRotationRadians;
+        localHour = source.localHour;
+        localDayOfYear = source.localDayOfYear;
         starVisibility = source.starVisibility;
         observerLatitudeRadians = source.observerLatitudeRadians;
         localSiderealRadians = source.localSiderealRadians;
@@ -383,6 +399,9 @@ public final class GlSceneSnapshot {
         rainIntensity = source.rainIntensity;
         drizzleIntensity = source.drizzleIntensity;
         snowIntensity = source.snowIntensity;
+        iceIntensity = source.iceIntensity;
+        hailIntensity = source.hailIntensity;
+        snowGrainIntensity = source.snowGrainIntensity;
         fogIntensity = source.fogIntensity;
         stormIntensity = source.stormIntensity;
         airHazeIntensity = source.airHazeIntensity;
@@ -429,6 +448,8 @@ public final class GlSceneSnapshot {
         }
         if (!snow) {
             snowIntensity = 0f;
+            hailIntensity = 0f;
+            snowGrainIntensity = 0f;
         }
         if (!fog) {
             fogIntensity = 0f;

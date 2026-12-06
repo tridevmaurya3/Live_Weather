@@ -73,7 +73,7 @@ public final class HeroGlFixedStarRenderer {
             "  float az=atan(sinAz,cosAz);if(az<0.0){az+=TAU;}",
             "  float x=fract(az/TAU+(uParallax-0.5)*0.026);",
             "  float altDeg=alt*57.2957795131;float mapped=clamp(altDeg,-7.0,90.0);",
-            "  float y=0.86-((mapped+7.0)/97.0)*0.77;",
+            "  float y=0.52-mapped*0.0051;",
             "  gl_Position=vec4(x*2.0-1.0,1.0-y*2.0,0.0,1.0);",
             "  float horizonFade=smoothstep(-0.025,0.070,alt);",
             "  float phase=ra*7.31+dec*13.17+aStar.z*5.7;",

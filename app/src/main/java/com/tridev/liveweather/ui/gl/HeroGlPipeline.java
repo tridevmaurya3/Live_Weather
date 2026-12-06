@@ -415,7 +415,9 @@ public final class HeroGlPipeline {
                 snapshot.snowIntensity,
                 snapshot.stormIntensity,
                 snapshot.fogIntensity,
-                snapshot.airHazeIntensity
+                snapshot.airHazeIntensity,
+                snapshot.localHour,
+                snapshot.localDayOfYear
         );
 
         if (SceneryRuntimeState.getRequested() != SceneryMode.AUTO) {
@@ -443,7 +445,7 @@ public final class HeroGlPipeline {
                 state, options.isClouds(), true, true, true, options.isFog(), options.isStars()
         );
         cloudView.copyVisualOptionsFrom(
-                state, options.isClouds(), false, true, options.isSnow(), options.isFog(), false
+                state, options.isClouds(), true, true, options.isSnow(), options.isFog(), false
         );
         worldView.copyVisualOptionsFrom(
                 state, options.isClouds(), options.isRain(), true,
@@ -464,7 +466,7 @@ public final class HeroGlPipeline {
                 options.isSnow(), options.isFog(), options.isStars()
         );
         stormView.copyVisualOptionsFrom(
-                state, options.isClouds(), false, true,
+                state, options.isClouds(), true, true,
                 options.isSnow(), options.isFog(), options.isStars()
         );
         rainView.copyVisualOptionsFrom(

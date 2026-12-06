@@ -50,6 +50,7 @@ public final class HeroGlSkyCelestialRenderer {
             "uniform float uMoonVis;",
             "uniform float uMoonIllum;",
             "uniform float uMoonPhase;",
+            "uniform float uMoonRotation;",
             "uniform float uMoonAltitude;",
             "uniform float uFog;",
             "uniform float uHaze;",
@@ -107,8 +108,8 @@ public final class HeroGlSkyCelestialRenderer {
             "  float sunGlow=exp(-sd*9.0)*sunVis*extinction;",
             "  float sunWideGlow=exp(-sd*3.4)*sunVis*(0.035+nearHorizon*0.095)*extinction;",
             "  float aureole=exp(-sd*1.5)*sunVis*nearHorizon*deepHorizon*0.030*extinction;",
-            "  float sunDisc=1.0-smoothstep(0.052,0.068,sd);",
-            "  float sunLimb=1.0-smoothstep(0.040,0.062,sd);",
+            "  float sunDisc=1.0-smoothstep(0.017,0.022,sd);",
+            "  float sunLimb=1.0-smoothstep(0.013,0.019,sd);",
             "  color+=sunGlowColor*sunGlow*0.73;",
             "  color+=sunGlowColor*sunWideGlow;",
             "  color+=vec3(1.0,0.42,0.12)*aureole;",
@@ -117,7 +118,7 @@ public final class HeroGlSkyCelestialRenderer {
             "  float moonVis=clamp(uMoonVis,0.0,1.0);",
             "  vec2 mp=(p-uMoonPos)*vec2(aspect,1.0);",
             "  float md=length(mp);",
-            "  float moonRadius=0.062;",
+            "  float moonRadius=0.021;",
             "  vec2 q=mp/moonRadius;",
             "  float q2=dot(q,q);",
             "  float twilightDark=1.0-smoothstep(-4.0,3.0,uSunAltitude);",
@@ -125,7 +126,8 @@ public final class HeroGlSkyCelestialRenderer {
             "  vec3 moonBase=mix(vec3(0.89,0.93,0.99),vec3(0.97,0.83,0.66),warmMoon*0.34);",
             "  if(q2<1.0 && moonVis>0.0001){",
             "    float z=sqrt(max(0.0,1.0-q2));",
-            "    float incident=q.x*sin(uMoonPhase)+z*(-cos(uMoonPhase));",
+            "    float side=dot(q,vec2(cos(uMoonRotation),sin(uMoonRotation)));",
+            "    float incident=side*abs(sin(uMoonPhase))+z*(-cos(uMoonPhase));",
             "    float lit=smoothstep(-0.030,0.050,incident);",
             "    float earthshine=(0.004+0.022*astronomicalNight)*(1.0-uMoonIllum*0.58);",
             "    float phaseLight=earthshine+lit*(0.96-earthshine)*(0.61+0.39*max(0.0,incident));",
@@ -159,6 +161,7 @@ public final class HeroGlSkyCelestialRenderer {
     private int uMoonVis;
     private int uMoonIllum;
     private int uMoonPhase;
+    private int uMoonRotation;
     private int uMoonAltitude;
     private int uFog;
     private int uHaze;
@@ -192,6 +195,7 @@ public final class HeroGlSkyCelestialRenderer {
         uMoonVis = uniform("uMoonVis");
         uMoonIllum = uniform("uMoonIllum");
         uMoonPhase = uniform("uMoonPhase");
+        uMoonRotation = uniform("uMoonRotation");
         uMoonAltitude = uniform("uMoonAltitude");
         uFog = uniform("uFog");
         uHaze = uniform("uHaze");
@@ -226,6 +230,7 @@ public final class HeroGlSkyCelestialRenderer {
         GLES20.glUniform1f(uMoonVis, state.moonVisibility);
         GLES20.glUniform1f(uMoonIllum, state.moonIllumination);
         GLES20.glUniform1f(uMoonPhase, state.moonPhaseAngleRadians);
+        GLES20.glUniform1f(uMoonRotation, state.moonLightRotationRadians);
         GLES20.glUniform1f(uMoonAltitude, state.moonAltitude);
         GLES20.glUniform1f(uFog, state.fogIntensity);
         GLES20.glUniform1f(uHaze, state.airHazeIntensity);

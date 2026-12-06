@@ -1,6 +1,12 @@
 package com.tridev.liveweather.ui.gl;
 
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.opengl.GLES20;
+import android.opengl.GLUtils;
+
+import com.tridev.liveweather.LiveWeatherApplication;
+import com.tridev.liveweather.R;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -90,8 +96,49 @@ public final class HeroGlAnalyticWorldRenderer {
             " float lush=max(0.0,clamp(vitality,0.0,1.0)-0.70);",
             " return mix(base,base*vec3(0.94,1.07,0.96),lush*0.22);",
             "}",
+            "uniform sampler2D uLandscape;",
+            "uniform float uLandscapeReady;",
+            "uniform float uIce;",
+            "uniform vec3 uHorizonLight;",
+            "vec4 terrainPhoto(vec2 p,float modeId){",
+            " float tile=modeId==2.0?0.0:modeId==3.0?1.0:modeId==7.0?2.0:3.0;",
+            " float depth=smoothstep(0.36,1.0,p.y);",
+            " float x=clamp(0.5+(p.x-0.5)*0.955+(uParallax-0.5)*mix(0.013,0.043,depth),0.009,0.991);",
+            " if(tile==3.0){",
+            "  float water=smoothstep(0.56,0.65,p.y)*(1.0-smoothstep(0.84,0.98,p.y));",
+            "  x+=sin(p.y*128.0-uTime*(1.1+uWind*2.8)+p.x*12.0)*0.0025*water;",
+            " }",
+            " vec3 base=texture2D(uLandscape,vec2((tile+x)*0.25,p.y)).rgb;",
+            " float key=min(base.r,base.b)-base.g;",
+            " float opacity=1.0-smoothstep(0.15,0.38,key);",
+            " base.rb=mix(base.rb,min(base.rb,vec2(base.g+0.08)),smoothstep(0.05,0.23,key));",
+            " float day=smoothstep(-10.0,12.0,uSunAltitude);",
+            " float light=clamp(uSceneLight,0.03,1.0);",
+            " vec3 color=base*mix(vec3(0.13,0.18,0.28),vec3(1.0),day)*mix(0.59,1.13,light);",
+            " float lowSun=(1.0-smoothstep(0.0,16.0,abs(uSunAltitude)))*smoothstep(-8.0,3.0,uSunAltitude);",
+            " color*=mix(vec3(1.0),vec3(1.24,1.02,0.79),lowSun*0.58);",
+            " float road=(tile==2.0?1.0-smoothstep(0.23,0.47,abs(p.x-0.53)):",
+            "             tile==1.0?smoothstep(0.43,0.77,p.x):0.0)*smoothstep(0.64,0.91,p.y);",
+            " float ripples=0.5+0.5*sin(p.y*186.0+sin(p.x*151.0)*0.60-uTime*6.0);",
+            " float wet=max(uGroundWetness,max(uRain,uDrizzle)*0.62);",
+            " color*=1.0-wet*(0.12+0.12*road);",
+            " color=mix(color,uHorizonLight,wet*road*(0.14+ripples*0.08));",
+            " color=mix(color,uHorizonLight*vec3(0.84,0.94,1.05),uIce*(0.05+road*0.22)*depth);",
+            " float snowMask=smoothstep(0.33,0.68,dot(base,vec3(0.24,0.62,0.14))+0.17*depth);",
+            " float snow=uSnow*snowMask*(tile==3.0?smoothstep(0.81,0.98,p.y):1.0-road*0.24);",
+            " vec3 snowTone=mix(vec3(0.18,0.24,0.35),vec3(0.89,0.92,0.96),day);",
+            " color=mix(color,snowTone*(0.58+0.42*dot(base,vec3(0.30,0.59,0.11))),snow*0.91);",
+            " float clear=mix(uFarTransmission,uNearTransmission,depth);",
+            " float mist=clamp((1.0-clear)*0.75+uFog*(1.0-depth)*0.44,0.0,0.92);",
+            " color=mix(color,uHorizonLight*mix(0.58,0.86,day),mist);",
+            " return vec4(color,opacity);",
+            "}",
+            "float photoSupported(float id){return (id==2.0||id==3.0||id==5.0||id==7.0)?uLandscapeReady:0.0;}",
             "void main(){",
             " vec2 p=vec2(vUv.x,1.0-vUv.y);vec2 screenP=p;",
+            " if(photoSupported(uSceneryFrom)>0.5&&uSceneryFrom==uSceneryTo){",
+            "  gl_FragColor=terrainPhoto(p,uSceneryFrom);return;",
+            " }",
             " p=vec2(0.5+(p.x-0.5)*0.5,1.0+(p.y-1.0)*0.5);",
             " float aspect=uResolution.x/max(1.0,uResolution.y);",
             " float baseX=(p.x-0.5)*(aspect/0.45)+0.5;",
@@ -418,6 +465,15 @@ public final class HeroGlAnalyticWorldRenderer {
             " float moonHaloBlock=(1.0-smoothstep(0.090,0.210,moonDistance))*0.62;",
             " float moonTerrainBlock=max(moonDiscBlock,moonHaloBlock)*clamp(uMoonVis,0.0,1.0);",
             " alpha=max(alpha,celestialTerrainMask*moonTerrainBlock);",
+            " float photoFrom=photoSupported(uSceneryFrom);",
+            " float photoTo=photoSupported(uSceneryTo);",
+            " if(max(photoFrom,photoTo)>0.5){",
+            "  vec4 from=photoFrom>0.5?terrainPhoto(screenP,uSceneryFrom):vec4(color,alpha);",
+            "  vec4 to=from;",
+            "  if(uSceneryFrom!=uSceneryTo){to=photoTo>0.5?terrainPhoto(screenP,uSceneryTo):vec4(color,alpha);}",
+            "  vec4 visual=mix(vec4(from.rgb*from.a,from.a),vec4(to.rgb*to.a,to.a),uSceneryMix);",
+            "  gl_FragColor=vec4(visual.rgb/max(visual.a,0.001),visual.a);return;",
+            " }",
             " gl_FragColor=vec4(clamp(color,0.0,1.0),clamp(alpha,0.0,0.98));",
             "}");
 
@@ -427,6 +483,11 @@ public final class HeroGlAnalyticWorldRenderer {
     private final AtmosphericPerspectivePolicy.Sample perspectiveSample = new AtmosphericPerspectivePolicy.Sample();
 
     private int program;
+    private int landscapeTexture;
+    private int uLandscape;
+    private int uLandscapeReady;
+    private int uIce;
+    private int uHorizonLight;
     private int aPos;
     private int uRes;
     private int uSun;
@@ -499,6 +560,11 @@ public final class HeroGlAnalyticWorldRenderer {
         program = createProgram(VS, FS);
         aPos = GLES20.glGetAttribLocation(program, "aPosition");
         uRes = u("uResolution");
+        uLandscape = u("uLandscape");
+        uLandscapeReady = u("uLandscapeReady");
+        uIce = u("uIce");
+        uHorizonLight = u("uHorizonLight");
+        landscapeTexture = loadLandscapeTexture();
         uSun = u("uSunAltitude");
         uSunPos = u("uSunPos");
         uSunVis = u("uSunVis");
@@ -585,6 +651,12 @@ public final class HeroGlAnalyticWorldRenderer {
         GLES20.glEnable(GLES20.GL_BLEND);
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
         GLES20.glUseProgram(program);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, landscapeTexture);
+        GLES20.glUniform1i(uLandscape, 0);
+        GLES20.glUniform1f(uIce, scene.iceIntensity);
+        GLES20.glUniform1f(uLandscapeReady, landscapeTexture == 0 ? 0f : 1f);
+        GLES20.glUniform3f(uHorizonLight, scene.horizonR, scene.horizonG, scene.horizonB);
         GLES20.glUniform2f(uRes, width, height);
         GLES20.glUniform1f(uSun, scene.sunAltitude);
         GLES20.glUniform2f(uSunPos, scene.sunX, scene.sunY);
@@ -626,10 +698,36 @@ public final class HeroGlAnalyticWorldRenderer {
         GLES20.glVertexAttribPointer(aPos, 2, GLES20.GL_FLOAT, false, 0, quad);
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
         GLES20.glDisableVertexAttribArray(aPos);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0);
         GLES20.glDisable(GLES20.GL_BLEND);
     }
 
+    private int loadLandscapeTexture() {
+        Bitmap bitmap = BitmapFactory.decodeResource(
+                LiveWeatherApplication.appContext().getResources(), R.drawable.landscape_backplates
+        );
+        if (bitmap == null) return 0;
+        int[] ids = new int[1];
+        GLES20.glGenTextures(1, ids, 0);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, ids[0]);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+        try {
+            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0);
+        } finally {
+            bitmap.recycle();
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0);
+        }
+        return ids[0];
+    }
+
     public void release() {
+        if (landscapeTexture != 0) {
+            GLES20.glDeleteTextures(1, new int[]{landscapeTexture}, 0);
+            landscapeTexture = 0;
+        }
         if (program != 0) {
             GLES20.glDeleteProgram(program);
             program = 0;

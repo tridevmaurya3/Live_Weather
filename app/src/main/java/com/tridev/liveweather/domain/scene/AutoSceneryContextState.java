@@ -12,14 +12,25 @@ import androidx.annotation.NonNull;
  */
 public final class AutoSceneryContextState {
 
-    private static volatile boolean hasTruth;
-    private static volatile float cloudCover;
-    private static volatile float rainIntensity;
-    private static volatile float drizzleIntensity;
-    private static volatile float snowIntensity;
-    private static volatile float stormIntensity;
-    private static volatile float fogIntensity;
-    private static volatile float hazeIntensity;
+    private static volatile Conditions conditions;
+
+    private static final class Conditions {
+        final float cloud, rain, drizzle, snow, storm, fog, haze;
+        final int hour, day;
+
+        Conditions(float cloud, float rain, float drizzle, float snow, float storm,
+                   float fog, float haze, int hour, int day) {
+            this.cloud = cloud;
+            this.rain = rain;
+            this.drizzle = drizzle;
+            this.snow = snow;
+            this.storm = storm;
+            this.fog = fog;
+            this.haze = haze;
+            this.hour = hour;
+            this.day = day;
+        }
+    }
 
     private AutoSceneryContextState() {
     }
@@ -31,32 +42,28 @@ public final class AutoSceneryContextState {
             float snow,
             float storm,
             float fog,
-            float haze
+            float haze,
+            int hour,
+            int dayOfYear
     ) {
-        cloudCover = cloud;
-        rainIntensity = rain;
-        drizzleIntensity = drizzle;
-        snowIntensity = snow;
-        stormIntensity = storm;
-        fogIntensity = fog;
-        hazeIntensity = haze;
-        hasTruth = true;
+        conditions = new Conditions(cloud, rain, drizzle, snow, storm, fog, haze, hour, dayOfYear);
     }
 
     @NonNull
     public static SceneryMode resolve(int variant) {
-        if (!hasTruth) {
+        Conditions current = conditions;
+        if (current == null) {
             return AutoSceneryPolicy.resolveNow(variant);
         }
+        if (current.hour >= 0) {
+            return AutoSceneryPolicy.resolveForCurrentTruth(
+                    current.hour, current.day, variant, current.cloud, current.rain,
+                    current.drizzle, current.snow, current.storm, current.fog, current.haze
+            );
+        }
         return AutoSceneryPolicy.resolveNowForCurrentTruth(
-                variant,
-                cloudCover,
-                rainIntensity,
-                drizzleIntensity,
-                snowIntensity,
-                stormIntensity,
-                fogIntensity,
-                hazeIntensity
+                variant, current.cloud, current.rain, current.drizzle, current.snow,
+                current.storm, current.fog, current.haze
         );
     }
 }

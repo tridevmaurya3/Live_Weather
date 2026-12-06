@@ -112,7 +112,7 @@ public final class GlRealityAdapter {
                 epochMillis
         ));
 
-        return new GlSceneSnapshot(
+        GlSceneSnapshot snapshot = new GlSceneSnapshot(
                 skyProfile.topR,
                 skyProfile.topG,
                 skyProfile.topB,
@@ -158,6 +158,22 @@ public final class GlRealityAdapter {
                 clamp01((float) state.getVisibilityFactor()),
                 parallax
         );
+        Integer code = state.getCondition().getWeatherCode();
+        if (code != null) {
+            if (code == 56 || code == 57 || code == 66 || code == 67) {
+                snapshot.iceIntensity = clamp01(0.25f + Math.max(snapshot.rainIntensity, snapshot.drizzleIntensity));
+            } else if (code == 96 || code == 99) {
+                snapshot.hailIntensity = code == 99 ? 0.82f : 0.46f;
+            } else if (code == 77) {
+                snapshot.snowGrainIntensity = Math.max(0.25f, snapshot.snowIntensity);
+            }
+        }
+        snapshot.moonLightRotationRadians = moonLightRotation(sky);
+        java.time.ZonedDateTime localTime = java.time.Instant.ofEpochMilli(epochMillis)
+                .atZone(weatherZone(weather.getTimezone()));
+        snapshot.localHour = localTime.getHour();
+        snapshot.localDayOfYear = localTime.getDayOfYear();
+        return snapshot;
     }
 
     private static float resolveSnowDepthMeters(@Nullable WeatherResponse.CurrentWeather current) {
@@ -187,6 +203,27 @@ public final class GlRealityAdapter {
         return radians < 0d ? radians + TWO_PI : radians;
     }
 
+    private static java.time.ZoneId weatherZone(@Nullable String name) {
+        if (name != null) {
+            try {
+                return java.time.ZoneId.of(name);
+            } catch (java.time.DateTimeException ignored) {
+                // A missing or malformed provider zone cannot shift the real ephemeris.
+            }
+        }
+        return java.time.ZoneOffset.UTC;
+    }
+
+    private static float moonLightRotation(SkyRealityState sky) {
+        double moonAlt = Math.toRadians(sky.getMoonAltitude());
+        double sunAlt = Math.toRadians(sky.getSunAltitude());
+        double deltaAz = Math.toRadians(sky.getSunAzimuth() - sky.getMoonAzimuth());
+        double right = Math.cos(sunAlt) * Math.sin(deltaAz);
+        double up = Math.cos(moonAlt) * Math.sin(sunAlt)
+                - Math.sin(moonAlt) * Math.cos(sunAlt) * Math.cos(deltaAz);
+        return (float) Math.atan2(-up, right);
+    }
+
     private static float celestialX(double azimuth, float parallaxOffset) {
         double normalized = normalizeDegrees(azimuth);
         float x = (float) (normalized / 360d);
@@ -197,7 +234,7 @@ public final class GlRealityAdapter {
 
     private static float celestialY(double altitude) {
         double normalized = clamp(altitude, -7d, 90d);
-        return (float) (0.86d - ((normalized + 7d) / 97d) * 0.77d);
+        return (float) (0.52d - normalized * 0.0051d);
     }
 
     private static double normalizeDegrees(double degrees) {

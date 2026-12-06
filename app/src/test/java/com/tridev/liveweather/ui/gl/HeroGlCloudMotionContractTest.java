@@ -12,40 +12,22 @@ import org.junit.Test;
 public final class HeroGlCloudMotionContractTest {
 
     @Test
-    public void cloudCentersUseContinuousWindAdvectionWithoutPendulumOffsets() throws Exception {
+    public void layersAdvectAtDifferentDepths() throws Exception {
         String source = fragmentShader();
-
-        assertTrue(source.contains("float advection=direction*uTime*speed"));
-        assertTrue(source.contains("float farDrift=advection*0.32"));
-        assertTrue(source.contains("float midDrift=advection*0.72"));
-        assertTrue(source.contains("float nearDrift=advection*1.18"));
-
-        assertFalse(source.contains("float cross="));
-        assertFalse(source.contains("float lift="));
-        assertFalse(source.contains("breatheA"));
-        assertFalse(source.contains("breatheB"));
+        assertTrue(source.contains("flow=-wind*uTime"));
+        assertTrue(source.contains("flow*0.36+pan*0.28"));
+        assertTrue(source.contains("flow*0.69+pan*0.58"));
+        assertTrue(source.contains("flow+pan"));
     }
 
     @Test
-    public void cloudLifeComesFromInternalEvolutionNotCenterReversal() throws Exception {
+    public void densityAndLightingAreSampledWithoutSpriteTileBoundaries() throws Exception {
         String source = fragmentShader();
-
-        assertTrue(source.contains("float evolution=uTime*(0.020+uWind*0.014)+cell*0.73"));
-        assertTrue(source.contains("vec2 warp=vec2(sin(q.y*6.2+evolution)"));
-        assertTrue(source.contains("float sheetFlow=direction*uTime*(0.004+uWind*0.006)"));
-    }
-
-    @Test
-    public void repairedCloudMassesStayCompactInsteadOfOldWideStrips() throws Exception {
-        String source = fragmentShader();
-
-        assertTrue(source.contains("vec2(1.56,0.645)"));
-        assertTrue(source.contains("vec2(1.74,0.915)"));
-        assertTrue(source.contains("vec2(1.80,1.050)"));
-        assertTrue(source.contains("float breakup=0.91+0.09*sin"));
-
-        assertFalse(source.contains("vec2(0.82,0.315)"));
-        assertFalse(source.contains("vec2(0.88,0.365)"));
+        assertTrue(source.contains("float density=densityAt(q)"));
+        assertTrue(source.contains("densityAt(q+lightDir"));
+        assertTrue(source.contains("uStorm*0.65+uRain*0.36"));
+        assertFalse(source.contains("atlasSample"));
+        assertFalse(source.contains("spriteWrapped"));
     }
 
     @Test

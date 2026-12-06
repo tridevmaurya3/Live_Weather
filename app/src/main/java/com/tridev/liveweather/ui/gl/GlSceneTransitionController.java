@@ -118,6 +118,9 @@ final class GlSceneTransitionController {
                     dt,
                     4.5f
             );
+            from.moonLightRotationRadians = approachAngle(
+                    from.moonLightRotationRadians, to.moonLightRotationRadians, dt, 4.5f
+            );
             from.moonAltitude = approach(from.moonAltitude, to.moonAltitude, dt, 1.5f, 1.5f);
             from.starVisibility = approach(from.starVisibility, to.starVisibility, dt, 2.2f, 2.0f);
             from.observerLatitudeRadians = approach(
@@ -144,6 +147,9 @@ final class GlSceneTransitionController {
 
             from.rainIntensity = approach(from.rainIntensity, to.rainIntensity, dt, 0.75f, 2.1f);
             from.drizzleIntensity = approach(from.drizzleIntensity, to.drizzleIntensity, dt, 0.95f, 1.8f);
+            from.iceIntensity = approach(from.iceIntensity, to.iceIntensity, dt, 1.0f, 2.4f);
+            from.hailIntensity = approach(from.hailIntensity, to.hailIntensity, dt, 1.0f, 2.4f);
+            from.snowGrainIntensity = approach(from.snowGrainIntensity, to.snowGrainIntensity, dt, 1.0f, 2.4f);
             from.snowIntensity = approach(from.snowIntensity, to.snowIntensity, dt, 1.0f, 2.4f);
             from.fogIntensity = approach(from.fogIntensity, to.fogIntensity, dt, 2.0f, 3.8f);
             from.stormIntensity = approach(from.stormIntensity, to.stormIntensity, dt, 0.65f, 2.5f);
