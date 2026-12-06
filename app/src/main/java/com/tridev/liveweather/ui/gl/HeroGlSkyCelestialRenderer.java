@@ -129,7 +129,7 @@ public final class HeroGlSkyCelestialRenderer {
             "    float limbShade=0.73+0.27*z;",
             "    vec2 surfaceUv=clamp(q*0.5+0.5,0.0,1.0);",
             "    float albedo=texture2D(uMoonSurface,surfaceUv).r;",
-            "    float surface=mix(0.66,mix(0.31,0.93,albedo),uMoonSurfaceReady);",
+            "    float surface=mix(0.66,mix(0.19,0.96,albedo*albedo),uMoonSurfaceReady);",
             "    vec3 moonColor=moonBase*phaseLight*limbShade*surface;",
             "    float nightDisk=twilightDark*smoothstep(0.006,0.035,uMoonIllum);",
             "    color=mix(color,moonColor,moonVis*limb*max(lit,nightDisk*0.88));",
