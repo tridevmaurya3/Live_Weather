@@ -256,6 +256,7 @@ final class GlSceneTransitionController {
                 && near(a.moonVisibility, b.moonVisibility, 0.002f)
                 && near(a.moonIllumination, b.moonIllumination, 0.002f)
                 && Math.abs(wrapRadians(a.moonPhaseAngleRadians - b.moonPhaseAngleRadians)) < 0.008f
+                && Math.abs(wrapRadians(a.moonLightRotationRadians - b.moonLightRotationRadians)) < 0.008f
                 && near(a.moonAltitude, b.moonAltitude, 0.05f)
                 && near(a.starVisibility, b.starVisibility, 0.002f)
                 && near(a.observerLatitudeRadians, b.observerLatitudeRadians, 0.002f)
