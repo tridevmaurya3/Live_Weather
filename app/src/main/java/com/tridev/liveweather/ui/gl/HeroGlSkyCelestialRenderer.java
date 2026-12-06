@@ -1,9 +1,15 @@
 package com.tridev.liveweather.ui.gl;
 
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.opengl.GLES20;
+import android.opengl.GLUtils;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+
+import com.tridev.liveweather.LiveWeatherApplication;
+import com.tridev.liveweather.R;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -51,25 +57,12 @@ public final class HeroGlSkyCelestialRenderer {
             "uniform float uMoonIllum;",
             "uniform float uMoonRotation;",
             "uniform float uMoonAltitude;",
+            "uniform sampler2D uMoonSurface;",
+            "uniform float uMoonSurfaceReady;",
             "uniform float uFog;",
             "uniform float uHaze;",
             "uniform float uVisibility;",
             "uniform float uThermal;",
-            "",
-            "float maria(vec2 q){",
-            "  float m=0.0;",
-            "  vec2 a=(q-vec2(-0.22,-0.10))*vec2(1.45,1.85);",
-            "  vec2 b=(q-vec2(0.18,0.08))*vec2(1.85,1.45);",
-            "  vec2 c=(q-vec2(0.05,-0.31))*vec2(2.35,1.75);",
-            "  vec2 d=(q-vec2(-0.34,0.26))*vec2(2.55,2.05);",
-            "  vec2 e=(q-vec2(0.31,-0.22))*vec2(3.10,2.70);",
-            "  m+=exp(-dot(a,a)*7.2)*0.18;",
-            "  m+=exp(-dot(b,b)*8.0)*0.14;",
-            "  m+=exp(-dot(c,c)*8.8)*0.11;",
-            "  m+=exp(-dot(d,d)*10.0)*0.08;",
-            "  m+=exp(-dot(e,e)*11.2)*0.055;",
-            "  return m;",
-            "}",
             "",
             "void main(){",
             "  vec2 p=vec2(vUv.x,1.0-vUv.y);",
@@ -92,14 +85,13 @@ public final class HeroGlSkyCelestialRenderer {
             "  float astronomicalNight=1.0-smoothstep(-18.0,-8.0,uSunAltitude);",
             "  float twilight=smoothstep(-15.0,-2.0,uSunAltitude)*(1.0-smoothstep(2.0,16.0,uSunAltitude));",
             "  float azDistance=abs(p.x-uSunPos.x);",
-            "  azDistance=min(azDistance,1.0-azDistance);",
             "  float twilightBand=exp(-abs(p.y-0.52)*6.2-azDistance*7.0)*twilight;",
             "  sky+=vec3(0.022,0.044,0.074)*horizon*astronomicalNight*(1.0-uHaze*0.55)*0.34;",
             "  sky+=vec3(0.20,0.082,0.025)*twilightBand*mix(0.24,0.78,uVisibility)*(1.0-uFog*0.75);",
             "  vec3 color=sky;",
             "",
             "  float sunVis=clamp(uSunVis,0.0,1.0);",
-            "  vec2 sp=vec2(fract(p.x-uSunPos.x+0.5)-0.5,p.y-uSunPos.y)*vec2(aspect,1.0);",
+            "  vec2 sp=(p-uSunPos)*vec2(aspect,1.0);",
             "  float sd=length(sp);",
             "  float lowSun=1.0-smoothstep(2.0,19.0,uSunAltitude);",
             "  float nearHorizon=1.0-smoothstep(-1.5,8.0,uSunAltitude);",
@@ -117,9 +109,9 @@ public final class HeroGlSkyCelestialRenderer {
             "  color=mix(color,sunDiscColor*(0.94+0.06*sunLimb),sunDisc*sunVis*extinction*smoothstep(-0.85,-0.18,uSunAltitude));",
             "",
             "  float moonVis=clamp(uMoonVis,0.0,1.0)*smoothstep(-0.55,0.35,uMoonAltitude);",
-            "  vec2 mp=vec2(fract(p.x-uMoonPos.x+0.5)-0.5,p.y-uMoonPos.y)*vec2(aspect,1.0);",
+            "  vec2 mp=(p-uMoonPos)*vec2(aspect,1.0);",
             "  float md=length(mp);",
-            "  float moonRadius=0.021;",
+            "  float moonRadius=0.023;",
             "  vec2 q=mp/moonRadius;",
             "  float q2=dot(q,q);",
             "  float twilightDark=1.0-smoothstep(-4.0,3.0,uSunAltitude);",
@@ -132,12 +124,13 @@ public final class HeroGlSkyCelestialRenderer {
             "    float incident=side*sqrt(max(0.0,1.0-face*face))+z*face;",
             "    float lit=smoothstep(-0.022,0.022,incident);",
             "    float earthshine=(0.004+0.022*astronomicalNight)*(1.0-uMoonIllum*0.58);",
-            "    float phaseLight=earthshine+lit*(0.96-earthshine)*(0.61+0.39*max(0.0,incident));",
+            "    float phaseLight=earthshine+lit*(0.40+0.42*pow(max(0.0,incident),0.58));",
             "    float limb=1.0-smoothstep(0.90,1.0,sqrt(q2));",
             "    float limbShade=0.73+0.27*z;",
-            "    float surface=clamp(0.965-maria(q),0.67,1.0);",
-            "    float craterRim=exp(-abs(length(q-vec2(0.24,0.22))-0.13)*32.0)*0.035;",
-            "    vec3 moonColor=moonBase*phaseLight*limbShade*clamp(surface+craterRim,0.0,1.0);",
+            "    vec2 surfaceUv=clamp(q*0.5+0.5,0.0,1.0);",
+            "    float albedo=texture2D(uMoonSurface,surfaceUv).r;",
+            "    float surface=mix(0.66,mix(0.31,0.93,albedo),uMoonSurfaceReady);",
+            "    vec3 moonColor=moonBase*phaseLight*limbShade*surface;",
             "    float nightDisk=twilightDark*smoothstep(0.006,0.035,uMoonIllum);",
             "    color=mix(color,moonColor,moonVis*limb*max(lit,nightDisk*0.88));",
             "  }",
@@ -150,6 +143,9 @@ public final class HeroGlSkyCelestialRenderer {
 
     private final FloatBuffer quadBuffer;
     private int program;
+    private int moonSurface;
+    private int uMoonSurface;
+    private int uMoonSurfaceReady;
     private int width = 1;
     private int height = 1;
     private int aPosition;
@@ -185,6 +181,9 @@ public final class HeroGlSkyCelestialRenderer {
 
     public void onSurfaceCreated() {
         program = createProgram(VERTEX_SHADER, FRAGMENT_SHADER);
+        moonSurface = loadMoonSurface();
+        uMoonSurface = uniform("uMoonSurface");
+        uMoonSurfaceReady = uniform("uMoonSurfaceReady");
         aPosition = GLES20.glGetAttribLocation(program, "aPosition");
         uResolution = uniform("uResolution");
         uTop = uniform("uTop");
@@ -220,6 +219,10 @@ public final class HeroGlSkyCelestialRenderer {
 
         GLES20.glDisable(GLES20.GL_BLEND);
         GLES20.glUseProgram(program);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, moonSurface);
+        GLES20.glUniform1i(uMoonSurface, 0);
+        GLES20.glUniform1f(uMoonSurfaceReady, moonSurface != 0 ? 1f : 0f);
         GLES20.glUniform2f(uResolution, width, height);
         GLES20.glUniform3f(uTop, state.topR, state.topG, state.topB);
         GLES20.glUniform3f(uMid, state.midR, state.midG, state.midB);
@@ -242,13 +245,35 @@ public final class HeroGlSkyCelestialRenderer {
         GLES20.glVertexAttribPointer(aPosition, 2, GLES20.GL_FLOAT, false, 0, quadBuffer);
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
         GLES20.glDisableVertexAttribArray(aPosition);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0);
     }
 
     public void release() {
+        if (moonSurface != 0) {
+            GLES20.glDeleteTextures(1, new int[]{moonSurface}, 0);
+            moonSurface = 0;
+        }
         if (program != 0) {
             GLES20.glDeleteProgram(program);
             program = 0;
         }
+    }
+
+    private static int loadMoonSurface() {
+        Bitmap bitmap = BitmapFactory.decodeResource(
+                LiveWeatherApplication.appContext().getResources(), R.drawable.lunar_nearside);
+        if (bitmap == null) return 0;
+        int[] ids = new int[1];
+        GLES20.glGenTextures(1, ids, 0);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, ids[0]);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+        GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0);
+        bitmap.recycle();
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0);
+        return ids[0];
     }
 
     private int uniform(@NonNull String name) {

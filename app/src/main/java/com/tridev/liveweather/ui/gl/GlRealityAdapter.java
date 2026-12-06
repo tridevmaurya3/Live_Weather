@@ -47,10 +47,10 @@ public final class GlRealityAdapter {
         SkyGradientProfile skyProfile = SkyGradientProfile.resolve(state);
 
         float parallax = clamp(parallaxOffset, 0f, 1f);
-        float sunX = celestialX(sky.getSunAzimuth(), parallax);
-        float sunY = celestialY(sky.getSunAltitude());
-        float moonX = celestialX(sky.getMoonAzimuth(), parallax);
-        float moonY = celestialY(sky.getMoonAltitude());
+        CelestialArcProjection.Position sun = CelestialArcProjection.project(
+                sky.getSunAltitude(), sky.getSunAzimuth(), latitude);
+        CelestialArcProjection.Position moon = CelestialArcProjection.project(
+                sky.getMoonAltitude(), sky.getMoonAzimuth(), latitude);
 
         double resolvedStarVisibility = clamp(
                 (sky.getStarVisibilityPercent() / 100d)
@@ -122,12 +122,12 @@ public final class GlRealityAdapter {
                 skyProfile.horizonR,
                 skyProfile.horizonG,
                 skyProfile.horizonB,
-                sunX,
-                sunY,
+                sun.x,
+                sun.y,
                 calibratedSunVisibility,
                 (float) sky.getSunAltitude(),
-                moonX,
-                moonY,
+                moon.x,
+                moon.y,
                 clamp01((float) state.getMoonVisibility()),
                 clamp01((float) (sky.getMoonIlluminationPercent() / 100d)),
                 (float) Math.toRadians(normalizeDegrees(sky.getMoonPhaseAngleDegrees())),
@@ -222,19 +222,6 @@ public final class GlRealityAdapter {
         double up = Math.cos(moonAlt) * Math.sin(sunAlt)
                 - Math.sin(moonAlt) * Math.cos(sunAlt) * Math.cos(deltaAz);
         return (float) Math.atan2(-up, right);
-    }
-
-    private static float celestialX(double azimuth, float parallaxOffset) {
-        double normalized = normalizeDegrees(azimuth);
-        float x = (float) (normalized / 360d);
-        x += (parallaxOffset - 0.5f) * 0.026f;
-        x %= 1f;
-        return x < 0f ? x + 1f : x;
-    }
-
-    private static float celestialY(double altitude) {
-        double normalized = clamp(altitude, -7d, 90d);
-        return (float) (0.52d - normalized * 0.0051d);
     }
 
     private static double normalizeDegrees(double degrees) {
