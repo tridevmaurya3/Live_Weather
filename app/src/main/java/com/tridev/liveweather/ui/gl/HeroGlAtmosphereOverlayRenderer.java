@@ -33,7 +33,7 @@ public final class HeroGlAtmosphereOverlayRenderer {
             "#ifdef GL_FRAGMENT_PRECISION_HIGH","precision highp float;","#else","precision mediump float;","#endif",
             "varying vec2 vUv;",
             "uniform sampler2D uNoise;",
-            "uniform vec2 uResolution;uniform vec2 uSunPos;uniform float uSunVis;uniform vec2 uMoonPos;uniform float uMoonVis;uniform float uMoonIllum;",
+            "uniform vec2 uResolution;uniform vec2 uSunPos;uniform float uSunVis;uniform float uSunAltitude;uniform vec2 uMoonPos;uniform float uMoonVis;uniform float uMoonIllum;",
             "uniform float uCloud;uniform float uRain;uniform float uDrizzle;uniform float uFog;uniform float uStorm;uniform float uHaze;uniform float uSceneLight;uniform float uVisibility;",
             "uniform float uTime;uniform float uWind;uniform float uWindDir;uniform float uThermal;uniform float uDetail;",
             "float sampleNoise(vec2 uv){return texture2D(uNoise,fract(uv)).r;}",
@@ -74,7 +74,21 @@ public final class HeroGlAtmosphereOverlayRenderer {
             " float stormFloor=uStorm*lower*(0.011+uCloud*0.018);color+=vec3(0.035,0.050,0.072)*stormFloor;alpha+=stormFloor;",
             " vec2 centered=(p-0.5)*vec2(1.0,0.78);float vignette=smoothstep(0.44,0.70,length(centered))*(0.007+uStorm*0.021+precip*0.007);",
             " color=mix(color,vec3(0.008,0.012,0.020),clamp(vignette*6.6,0.0,0.22));alpha=1.0-(1.0-alpha)*(1.0-vignette);",
-            " gl_FragColor=vec4(clamp(color,0.0,1.0),clamp(alpha,0.0,0.48));}");
+            " float baseAlpha=clamp(alpha,0.0,0.48);",
+            // Dense ground-level fog obscures the long sky/roofline sightline first.
+            // Keep near scenery readable and composite the new in-scatter over the legacy veil.
+            " float dense=smoothstep(0.50,0.91,uFog)*(1.0-smoothstep(0.12,0.48,uVisibility));",
+            " float nearView=smoothstep(0.47,1.0,p.y);",
+            " float denseAlpha=dense*mix(0.985,0.26,nearView);",
+            " denseAlpha*=1.0-nearView*0.13*(1.0-rolling);",
+            " float daylight=smoothstep(-13.0,10.0,uSunAltitude);",
+            " vec3 daylightMist=mix(vec3(0.78,0.79,0.78),vec3(0.75,0.79,0.82),cold);",
+            " vec3 inScatter=mix(vec3(0.14,0.17,0.21),daylightMist,daylight);",
+            " float heightLight=0.96+0.045*(1.0-nearView)+0.025*(rolling-0.5);",
+            " inScatter*=heightLight;",
+            " float combinedAlpha=denseAlpha+baseAlpha*(1.0-denseAlpha);",
+            " vec3 combined=inScatter*denseAlpha+clamp(color,0.0,1.0)*baseAlpha*(1.0-denseAlpha);",
+            " gl_FragColor=vec4(combined/max(combinedAlpha,0.0001),combinedAlpha);}");
 
     private final FloatBuffer quadBuffer;
     private int program;
@@ -86,6 +100,7 @@ public final class HeroGlAtmosphereOverlayRenderer {
     private int uResolution;
     private int uSunPos;
     private int uSunVis;
+    private int uSunAltitude;
     private int uMoonPos;
     private int uMoonVis;
     private int uMoonIllum;
@@ -119,7 +134,7 @@ public final class HeroGlAtmosphereOverlayRenderer {
         noiseTexture=GlDeterministicTextureFactory.createCloudNoiseTexture();
         aPosition=GLES20.glGetAttribLocation(program,"aPosition");
         uNoise=uniform("uNoise");
-        uResolution=uniform("uResolution");uSunPos=uniform("uSunPos");uSunVis=uniform("uSunVis");uMoonPos=uniform("uMoonPos");uMoonVis=uniform("uMoonVis");uMoonIllum=uniform("uMoonIllum");
+        uResolution=uniform("uResolution");uSunPos=uniform("uSunPos");uSunVis=uniform("uSunVis");uSunAltitude=uniform("uSunAltitude");uMoonPos=uniform("uMoonPos");uMoonVis=uniform("uMoonVis");uMoonIllum=uniform("uMoonIllum");
         uCloud=uniform("uCloud");uRain=uniform("uRain");uDrizzle=uniform("uDrizzle");uFog=uniform("uFog");uStorm=uniform("uStorm");uHaze=uniform("uHaze");uSceneLight=uniform("uSceneLight");uVisibility=uniform("uVisibility");
         uTime=uniform("uTime");uWind=uniform("uWind");uWindDir=uniform("uWindDir");uThermal=uniform("uThermal");uDetail=uniform("uDetail");
         GLES20.glDisable(GLES20.GL_DEPTH_TEST);GLES20.glDisable(GLES20.GL_CULL_FACE);
@@ -135,7 +150,7 @@ public final class HeroGlAtmosphereOverlayRenderer {
         float renderSeconds=UnifiedWindController.sharedMonotonicSeconds();
         GLES20.glEnable(GLES20.GL_BLEND);GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA,GLES20.GL_ONE_MINUS_SRC_ALPHA);GLES20.glUseProgram(program);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);GLES20.glBindTexture(GLES20.GL_TEXTURE_2D,noiseTexture);GLES20.glUniform1i(uNoise,0);
-        GLES20.glUniform2f(uResolution,width,height);GLES20.glUniform2f(uSunPos,s.sunX,s.sunY);GLES20.glUniform1f(uSunVis,s.sunVisibility);GLES20.glUniform2f(uMoonPos,s.moonX,s.moonY);GLES20.glUniform1f(uMoonVis,s.moonVisibility);GLES20.glUniform1f(uMoonIllum,s.moonIllumination);
+        GLES20.glUniform2f(uResolution,width,height);GLES20.glUniform2f(uSunPos,s.sunX,s.sunY);GLES20.glUniform1f(uSunVis,s.sunVisibility);GLES20.glUniform1f(uSunAltitude,s.sunAltitude);GLES20.glUniform2f(uMoonPos,s.moonX,s.moonY);GLES20.glUniform1f(uMoonVis,s.moonVisibility);GLES20.glUniform1f(uMoonIllum,s.moonIllumination);
         GLES20.glUniform1f(uCloud,s.cloudCover);GLES20.glUniform1f(uRain,s.rainIntensity);GLES20.glUniform1f(uDrizzle,s.drizzleIntensity);GLES20.glUniform1f(uFog,s.fogIntensity);GLES20.glUniform1f(uStorm,s.stormIntensity);GLES20.glUniform1f(uHaze,s.airHazeIntensity);GLES20.glUniform1f(uSceneLight,s.sceneLight);GLES20.glUniform1f(uVisibility,s.visibilityFactor);
         GLES20.glUniform1f(uTime,renderSeconds);GLES20.glUniform1f(uWind,s.windStrength);GLES20.glUniform1f(uWindDir,s.windDirectionRadians);GLES20.glUniform1f(uThermal,s.thermalBias);GLES20.glUniform1f(uDetail,detailScale);
         quadBuffer.position(0);GLES20.glEnableVertexAttribArray(aPosition);GLES20.glVertexAttribPointer(aPosition,2,GLES20.GL_FLOAT,false,0,quadBuffer);GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP,0,4);GLES20.glDisableVertexAttribArray(aPosition);
