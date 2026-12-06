@@ -40,9 +40,20 @@ public final class HeroGlSnowRenderer {
             "  float soft=1.0-smoothstep(size*0.24,size,length(f*vec2(1.0,1.18)));",
             "  return soft*smoothstep(0.54-density*0.44,0.64-density*0.47,h);",
             "}",
+            "float hailImpact(vec2 p,float strength){",
+            "  vec2 grid=p*vec2(18.0,28.0);",
+            "  vec2 id=floor(grid);",
+            "  float a=cellRnd(id,31.4), b=cellRnd(id,42.9);",
+            "  float age=fract(uTime*(1.1+1.6*a)+b*6.4);",
+            "  vec2 local=fract(grid)-vec2(0.15+a*0.7,0.68+b*0.2);",
+            "  local-=vec2((b-0.5)*0.30*age,-sin(age*3.14159)*0.34);",
+            "  float size=mix(0.052,0.104,strength);",
+            "  float pellet=1.0-smoothstep(size*0.5,size,length(local));",
+            "  return pellet*(1.0-age)*smoothstep(0.73,0.98,p.y)*smoothstep(0.44-strength*0.20,0.53,a);",
+            "}",
             "void main(){vec2 p=vec2(vUv.x,1.0-vUv.y);float snow=clamp(uSnow,0.0,1.0);if(max(snow,max(uHail,uGrains))<0.004){gl_FragColor=vec4(0.0);return;}float detail=clamp(uDetail,0.5,1.0);float side=sin(uWindDir);float drift=side*(0.07+uWind*0.46);float gust=(0.002+uWind*0.010)*(0.60+0.70*uTurbulence);",
             " float far=flake(p+vec2(0.11,0.03),34.0,29.0,0.50+snow*0.22,2.9,0.082,0.24+snow*0.24,drift*0.52,0.035,gust*0.45);float mid=flake(p+vec2(0.29,0.13),23.0,19.0,0.70+snow*0.29,8.7,0.091,0.20+snow*0.34,drift*0.78,0.050,gust*0.72);float near=0.0;if(detail>0.62){near=flake(p+vec2(0.47,0.21),14.0,12.0,0.91+snow*0.42,15.4,0.115,0.15+snow*0.42,drift*1.10,0.070,gust);}",
-            " float ice=0.0;if(uHail>0.004){ice+=flake(p,25.0,16.0,4.0,26.4,0.067,0.32+uHail*0.45,drift,0.0,0.0)*uHail*0.72;}if(uGrains>0.004){ice+=flake(p,43.0,33.0,1.50,19.1,0.060,0.34+uGrains*0.42,drift,0.01,0.01)*uGrains*0.72;}float flakeAlpha=clamp((far*0.24+mid*0.48+near*0.76)*snow*(1.0-uGrains*0.75)+ice,0.0,0.88);float lowVis=1.0-uVisibility;float depthMist=smoothstep(0.56,1.0,p.y)*smoothstep(0.34,0.92,snow)*(0.012+snow*0.046)*(0.58+0.42*lowVis);float cold=max(0.0,-uThermal);vec3 flakeColor=mix(vec3(0.78,0.86,0.92),vec3(0.97,0.99,1.0),0.42+uSceneLight*0.42);flakeColor=mix(flakeColor,vec3(0.88,0.95,1.0),cold*0.16);float alpha=1.0-(1.0-flakeAlpha)*(1.0-depthMist);vec3 color=mix(vec3(0.70,0.79,0.86),flakeColor,flakeAlpha/max(alpha,0.001));gl_FragColor=vec4(clamp(color,0.0,1.0),clamp(alpha,0.0,0.90));}");
+            " float hailAlpha=0.0;if(uHail>0.004){float farIce=flake(p,30.0,24.0,6.4,26.4,0.089,0.38+uHail*0.46,drift,0.0,0.0);float nearIce=flake(p+vec2(0.24,0.13),16.0,14.0,5.5,35.2,0.109+uHail*0.043,0.34+uHail*0.43,drift*1.3,0.0,0.0);hailAlpha=(farIce*0.72+nearIce*0.88+hailImpact(p,uHail)*0.85)*sqrt(uHail);}float ice=hailAlpha;if(uGrains>0.004){ice+=flake(p,43.0,33.0,1.50,19.1,0.060,0.34+uGrains*0.42,drift,0.01,0.01)*uGrains*0.72;}float flakeAlpha=clamp((far*0.24+mid*0.48+near*0.76)*snow*(1.0-uGrains*0.75)+ice,0.0,0.88);float lowVis=1.0-uVisibility;float depthMist=smoothstep(0.56,1.0,p.y)*smoothstep(0.34,0.92,snow)*(0.012+snow*0.046)*(0.58+0.42*lowVis);float cold=max(0.0,-uThermal);vec3 flakeColor=mix(vec3(0.78,0.86,0.92),vec3(0.97,0.99,1.0),0.42+uSceneLight*0.42);flakeColor=mix(flakeColor,vec3(0.88,0.95,1.0),cold*0.16);float alpha=1.0-(1.0-flakeAlpha)*(1.0-depthMist);vec3 color=mix(vec3(0.70,0.79,0.86),flakeColor,flakeAlpha/max(alpha,0.001));color=mix(color,vec3(0.92,0.96,1.0),clamp(hailAlpha/max(alpha,0.001),0.0,1.0)*0.58);gl_FragColor=vec4(clamp(color,0.0,1.0),clamp(alpha,0.0,0.90));}");
 
     private final FloatBuffer quad;
     private int uHail, uGrains;
