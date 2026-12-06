@@ -78,6 +78,7 @@ public final class HeroGlAtmosphereOverlayRenderer {
             // Dense ground-level fog obscures the long sky/roofline sightline first.
             // Keep near scenery readable and composite the new in-scatter over the legacy veil.
             " float dense=smoothstep(0.50,0.91,uFog)*(1.0-smoothstep(0.12,0.48,uVisibility));",
+            " dense*=1.0-0.83*smoothstep(0.35,0.92,max(precip,uStorm));",
             " float nearView=smoothstep(0.47,1.0,p.y);",
             " float denseAlpha=dense*mix(0.985,0.26,nearView);",
             " denseAlpha*=1.0-nearView*0.13*(1.0-rolling);",
