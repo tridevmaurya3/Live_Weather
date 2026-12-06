@@ -299,6 +299,14 @@ public final class HeroGlPipeline {
                 diagnostics.recordRendererFault("clouds", "draw", error);
             }
         }
+        if (stormHealthy) {
+            try {
+                stormRenderer.drawFrame();
+            } catch (RuntimeException error) {
+                stormHealthy = false;
+                diagnostics.recordRendererFault("storm", "draw", error);
+            }
+        }
         if (worldHealthy) {
             try {
                 worldRenderer.drawFrame();
@@ -318,14 +326,6 @@ public final class HeroGlPipeline {
             } catch (RuntimeException error) {
                 atmosphereHealthy = false;
                 diagnostics.recordRendererFault("atmosphere", "draw", error);
-            }
-        }
-        if (stormHealthy) {
-            try {
-                stormRenderer.drawFrame();
-            } catch (RuntimeException error) {
-                stormHealthy = false;
-                diagnostics.recordRendererFault("storm", "draw", error);
             }
         }
         if (rainHealthy) {
