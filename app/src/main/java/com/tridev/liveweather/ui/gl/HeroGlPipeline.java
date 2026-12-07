@@ -262,6 +262,11 @@ public final class HeroGlPipeline {
     }
 
     public void drawFrame() {
+        drawFrame(false);
+    }
+
+    /** Draw only atmospheric effects when personal media already fills the surface. */
+    public void drawFrame(boolean personalBackdrop) {
         // No allocations here: the controller and renderer views are reused.
         if (transitionController.advance()) {
             GlSceneSnapshot visual = transitionController.current();
@@ -271,24 +276,26 @@ public final class HeroGlPipeline {
             }
         }
 
-        if (sceneHealthy) {
-            try {
-                sceneRenderer.drawFrame();
-            } catch (RuntimeException error) {
-                sceneHealthy = false;
-                diagnostics.recordRendererFault("sky", "draw", error);
+        if (!personalBackdrop) {
+            if (sceneHealthy) {
+                try {
+                    sceneRenderer.drawFrame();
+                } catch (RuntimeException error) {
+                    sceneHealthy = false;
+                    diagnostics.recordRendererFault("sky", "draw", error);
+                    drawFallbackSky();
+                }
+            } else {
                 drawFallbackSky();
             }
-        } else {
-            drawFallbackSky();
-        }
 
-        if (starsHealthy) {
-            try {
-                starRenderer.drawFrame();
-            } catch (RuntimeException error) {
-                starsHealthy = false;
-                diagnostics.recordRendererFault("stars", "draw", error);
+            if (starsHealthy) {
+                try {
+                    starRenderer.drawFrame();
+                } catch (RuntimeException error) {
+                    starsHealthy = false;
+                    diagnostics.recordRendererFault("stars", "draw", error);
+                }
             }
         }
         if (cloudsHealthy) {
@@ -307,7 +314,7 @@ public final class HeroGlPipeline {
                 diagnostics.recordRendererFault("storm", "draw", error);
             }
         }
-        if (worldHealthy) {
+        if (!personalBackdrop && worldHealthy) {
             try {
                 worldRenderer.drawFrame();
             } catch (RuntimeException error) {

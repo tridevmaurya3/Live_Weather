@@ -1,5 +1,6 @@
 package com.tridev.liveweather.wallpaper;
 
+import android.content.Context;
 import android.opengl.EGL14;
 import android.opengl.EGLConfig;
 import android.opengl.EGLContext;
@@ -16,6 +17,7 @@ import androidx.annotation.Nullable;
 
 import com.tridev.liveweather.core.performance.AdaptiveFrameTimeGuard;
 import com.tridev.liveweather.data.local.WallpaperPreferences;
+import com.tridev.liveweather.data.local.WallpaperMediaPreferences;
 import com.tridev.liveweather.data.remote.dto.AirQualityResponse;
 import com.tridev.liveweather.data.remote.dto.WeatherResponse;
 import com.tridev.liveweather.ui.gl.GlRealityAdapter;
@@ -39,6 +41,8 @@ public final class GlWallpaperRenderThread {
 
     private final HandlerThread thread;
     private final Handler handler;
+    private final WallpaperMediaRenderer mediaRenderer;
+    private boolean mediaEffects;
     private final HeroGlPipeline pipeline = new HeroGlPipeline();
     private final AdaptiveFrameTimeGuard frameTimeGuard = new AdaptiveFrameTimeGuard();
 
@@ -81,7 +85,8 @@ public final class GlWallpaperRenderThread {
                 refreshRealityIfNeeded();
 
                 long renderStartNanos = System.nanoTime();
-                pipeline.drawFrame();
+                boolean mediaDrawn = mediaRenderer.draw(width, height);
+                if (!mediaDrawn || mediaEffects) pipeline.drawFrame(mediaDrawn);
                 if (!EGL14.eglSwapBuffers(display, eglSurface)) {
                     int eglError = EGL14.eglGetError();
                     scheduleEglRecovery(
@@ -112,10 +117,11 @@ public final class GlWallpaperRenderThread {
         }
     };
 
-    public GlWallpaperRenderThread() {
+    public GlWallpaperRenderThread(Context context) {
         thread = new HandlerThread("LiveWeather-OpenGL", Process.THREAD_PRIORITY_DISPLAY);
         thread.start();
         handler = new Handler(thread.getLooper());
+        mediaRenderer = new WallpaperMediaRenderer(context, handler);
     }
 
     public void attachSurface(@NonNull Surface surface, int width, int height) {
@@ -141,13 +147,24 @@ public final class GlWallpaperRenderThread {
             eglRecoveryAttempts = 0;
             frameTimeGuard.resetMeasurements();
             handler.removeCallbacks(renderRunnable);
+            // Retain the GL context but pause video until a drawable surface returns.
+            mediaRenderer.setVisible(false);
             detachEglSurface();
+        });
+    }
+
+    public void setMediaSelection(@NonNull WallpaperMediaPreferences.Selection selection) {
+        handler.post(() -> {
+            if (released) return;
+            mediaEffects = selection.effects;
+            mediaRenderer.select(selection);
         });
     }
 
     public void setVisible(boolean value) {
         handler.post(() -> {
             visible = value;
+            mediaRenderer.setVisible(value && eglSurface != EGL14.EGL_NO_SURFACE);
             restartLoop();
         });
     }
@@ -325,6 +342,7 @@ public final class GlWallpaperRenderThread {
         pipeline.setPerformanceDetailScale(performanceDetailScale);
         pipeline.onSurfaceChanged(width, height);
         pipeline.setOptions(options);
+        mediaRenderer.setVisible(visible);
         frameTimeGuard.resetMeasurements();
         lastRealityRefresh = 0L;
         lastParallaxCompose = 0L;
@@ -351,6 +369,7 @@ public final class GlWallpaperRenderThread {
                 && context != EGL14.EGL_NO_CONTEXT) {
             EGL14.eglMakeCurrent(display, eglSurface, eglSurface, context);
         }
+        mediaRenderer.release();
         if (pipelineCreated) {
             pipeline.release();
             pipelineCreated = false;

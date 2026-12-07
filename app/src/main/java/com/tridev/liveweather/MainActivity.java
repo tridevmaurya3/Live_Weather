@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.location.Location;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -37,6 +38,8 @@ import com.tridev.liveweather.core.LiveDataFreshnessPolicy;
 import com.tridev.liveweather.data.local.AlertPreferences;
 import com.tridev.liveweather.data.local.LocationSnapshotStore;
 import com.tridev.liveweather.data.local.WallpaperPreferences;
+import com.tridev.liveweather.data.local.WallpaperMediaPreferences;
+import com.tridev.liveweather.data.local.WallpaperMediaPreferences.Source;
 import com.tridev.liveweather.domain.CityLocation;
 import com.tridev.liveweather.domain.WeatherUiState;
 import com.tridev.liveweather.notification.AlertNotificationManager;
@@ -83,6 +86,8 @@ public class MainActivity extends AppCompatActivity {
     private PlaceNameResolver placeNameResolver;
     private ActivityResultLauncher<String[]> locationPermissionLauncher;
     private ActivityResultLauncher<String> notificationPermissionLauncher;
+    private ActivityResultLauncher<String[]> wallpaperPhotoPicker;
+    private ActivityResultLauncher<String[]> wallpaperVideoPicker;
     private WeatherViewModel weatherViewModel;
     private AirQualityViewModel airQualityViewModel;
     private AlertViewModel alertViewModel;
@@ -93,6 +98,7 @@ public class MainActivity extends AppCompatActivity {
     private CityViewModel cityViewModel;
     private CityScreenRenderer cityScreenRenderer;
     private WallpaperPreferences wallpaperPreferences;
+    private WallpaperMediaPreferences wallpaperMediaPreferences;
     private AlertPreferences alertPreferences;
     private AlertNotificationManager alertNotificationManager;
     private LocationSnapshotStore locationSnapshotStore;
@@ -119,12 +125,17 @@ public class MainActivity extends AppCompatActivity {
 
         registerLocationPermissionLauncher();
         registerNotificationPermissionLauncher();
+        wallpaperPhotoPicker = registerForActivityResult(new ActivityResultContracts.OpenDocument(),
+                uri -> acceptWallpaperMedia(Source.PHOTO, uri));
+        wallpaperVideoPicker = registerForActivityResult(new ActivityResultContracts.OpenDocument(),
+                uri -> acceptWallpaperMedia(Source.VIDEO, uri));
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
 
         deviceLocationManager = new DeviceLocationManager(this);
         placeNameResolver = new PlaceNameResolver(this);
         wallpaperPreferences = new WallpaperPreferences(this);
+        wallpaperMediaPreferences = new WallpaperMediaPreferences(this);
         alertPreferences = new AlertPreferences(this);
         alertNotificationManager = new AlertNotificationManager(this);
         locationSnapshotStore = new LocationSnapshotStore(this);
@@ -359,11 +370,103 @@ public class MainActivity extends AppCompatActivity {
         stars.setOnCheckedChangeListener(listener);
         batteryAdaptive.setOnCheckedChangeListener(listener);
 
+        setupWallpaperSources();
+
         View applyButton = findViewById(R.id.applyWallpaperButton);
         applyButton.setOnClickListener(view -> {
             performLightHaptic(view);
             openLiveWallpaperPreview();
         });
+    }
+
+    private void setupWallpaperSources() {
+        findViewById(R.id.wallpaperSourceWeather).setOnClickListener(view -> {
+            wallpaperMediaPreferences.select(Source.WEATHER);
+            refreshWallpaperSourceUi();
+        });
+        findViewById(R.id.wallpaperSourcePhoto).setOnClickListener(view -> showWallpaperSlot(Source.PHOTO));
+        findViewById(R.id.wallpaperSourceVideo).setOnClickListener(view -> showWallpaperSlot(Source.VIDEO));
+        SwitchCompat effects = findViewById(R.id.wallpaperMediaEffects);
+        effects.setChecked(wallpaperMediaPreferences.load().effects);
+        effects.setOnCheckedChangeListener((view, checked) ->
+                wallpaperMediaPreferences.setEffects(checked));
+        refreshWallpaperSourceUi();
+    }
+
+    private void showWallpaperSlot(Source source) {
+        if (wallpaperMediaPreferences.mediaUri(source) == null) {
+            pickWallpaperMedia(source);
+            return;
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle(source == Source.PHOTO ? R.string.wallpaper_source_photo : R.string.wallpaper_source_video)
+                .setItems(new CharSequence[]{getText(R.string.wallpaper_use_saved), getText(R.string.wallpaper_choose_another)},
+                        (dialog, index) -> {
+                            if (index == 0) {
+                                wallpaperMediaPreferences.select(source);
+                                refreshWallpaperSourceUi();
+                            } else {
+                                pickWallpaperMedia(source);
+                            }
+                        })
+                .show();
+    }
+
+    private void pickWallpaperMedia(Source source) {
+        try {
+            if (source == Source.PHOTO) wallpaperPhotoPicker.launch(new String[]{"image/*"});
+            else wallpaperVideoPicker.launch(new String[]{"video/*"});
+        } catch (ActivityNotFoundException error) {
+            Toast.makeText(this, R.string.wallpaper_picker_unavailable, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void acceptWallpaperMedia(Source source, Uri uri) {
+        if (uri == null) return;
+        try {
+            getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } catch (SecurityException | IllegalArgumentException error) {
+            Toast.makeText(this, R.string.wallpaper_media_unavailable, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        Uri previous = wallpaperMediaPreferences.mediaUri(source);
+        wallpaperMediaPreferences.saveMedia(source, uri);
+        Source other = source == Source.PHOTO ? Source.VIDEO : Source.PHOTO;
+        if (previous != null && !previous.equals(uri)
+                && !previous.equals(wallpaperMediaPreferences.mediaUri(other))) {
+            try {
+                getContentResolver().releasePersistableUriPermission(previous, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (SecurityException ignored) {
+                // The provider may have already revoked the old document.
+            }
+        }
+        refreshWallpaperSourceUi();
+    }
+
+    private void refreshWallpaperSourceUi() {
+        Source source = wallpaperMediaPreferences.load().source;
+        boolean weather = source == Source.WEATHER;
+        TextView status = findViewById(R.id.wallpaperSourceStatus);
+        status.setText(weather ? R.string.wallpaper_source_weather_status
+                : source == Source.PHOTO ? R.string.wallpaper_source_photo_status
+                : R.string.wallpaper_source_video_status);
+        findViewById(R.id.wallpaperWeatherPreview).setVisibility(weather ? View.VISIBLE : View.GONE);
+        findViewById(R.id.wallpaperCelestialSummary).setVisibility(weather ? View.VISIBLE : View.GONE);
+        findViewById(R.id.wallpaperMediaEffects).setVisibility(weather ? View.GONE : View.VISIBLE);
+        findViewById(R.id.wallpaperSceneryOptions).setVisibility(weather ? View.VISIBLE : View.GONE);
+        TextView apply = findViewById(R.id.applyWallpaperButton);
+        apply.setText(weather ? R.string.wallpaper_apply : R.string.wallpaper_preview_and_apply);
+        highlightWallpaperSource(R.id.wallpaperSourceWeather, weather);
+        highlightWallpaperSource(R.id.wallpaperSourcePhoto, source == Source.PHOTO);
+        highlightWallpaperSource(R.id.wallpaperSourceVideo, source == Source.VIDEO);
+    }
+
+    private void highlightWallpaperSource(int id, boolean selected) {
+        View button = findViewById(id);
+        button.setSelected(selected);
+        button.setBackgroundResource(selected ? R.drawable.bg_weather_chip_selected : R.drawable.bg_weather_chip);
     }
 
     private void setupAirQualityEngine() {

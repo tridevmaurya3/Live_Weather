@@ -14,6 +14,7 @@ import com.tridev.liveweather.data.local.ActiveWeatherSnapshotStore;
 import com.tridev.liveweather.data.local.AirQualityCache;
 import com.tridev.liveweather.data.local.PerformancePreferences;
 import com.tridev.liveweather.data.local.WallpaperPreferences;
+import com.tridev.liveweather.data.local.WallpaperMediaPreferences;
 import com.tridev.liveweather.data.remote.dto.AirQualityResponse;
 import com.tridev.liveweather.domain.ActiveWeatherSnapshot;
 import com.tridev.liveweather.worker.WallpaperWeatherScheduler;
@@ -35,11 +36,13 @@ public final class LiveWeatherWallpaperService extends WallpaperService {
         private static final long NO_CACHE_VERSION=Long.MIN_VALUE;
 
         private final Handler handler=new Handler(Looper.getMainLooper());
-        private final GlWallpaperRenderThread glRenderer=new GlWallpaperRenderThread();
+        private final GlWallpaperRenderThread glRenderer=new GlWallpaperRenderThread(LiveWeatherWallpaperService.this);
         private final ActiveWeatherSnapshotStore activeSnapshotStore=
                 new ActiveWeatherSnapshotStore(LiveWeatherWallpaperService.this);
         private final AirQualityCache airQualityCache=new AirQualityCache(LiveWeatherWallpaperService.this);
         private final WallpaperPreferences preferences=new WallpaperPreferences(LiveWeatherWallpaperService.this);
+        private final WallpaperMediaPreferences mediaPreferences=
+                new WallpaperMediaPreferences(LiveWeatherWallpaperService.this);
         private final PerformancePreferences performancePreferences=new PerformancePreferences(LiveWeatherWallpaperService.this);
 
         private boolean visible;
@@ -63,6 +66,9 @@ public final class LiveWeatherWallpaperService extends WallpaperService {
                     }
                 };
 
+        private final SharedPreferences.OnSharedPreferenceChangeListener mediaListener =
+                (preferences, key) -> glRenderer.setMediaSelection(mediaPreferences.load());
+
         private final Runnable cacheRefreshRunnable=new Runnable(){
             @Override public void run(){if(!visible)return;reloadCache();handler.postDelayed(this,CACHE_RELOAD_MILLIS);}
         };
@@ -70,6 +76,8 @@ public final class LiveWeatherWallpaperService extends WallpaperService {
         @Override public void onCreate(@NonNull SurfaceHolder surfaceHolder){
             super.onCreate(surfaceHolder);setTouchEventsEnabled(false);
             activeSnapshotStore.registerListener(activeSnapshotListener);
+            mediaPreferences.register(mediaListener);
+            glRenderer.setMediaSelection(mediaPreferences.load());
             reloadCache();WallpaperWeatherScheduler.schedule(LiveWeatherWallpaperService.this);
         }
 
@@ -90,6 +98,7 @@ public final class LiveWeatherWallpaperService extends WallpaperService {
 
         @Override public void onDestroy(){
             visible=false;activeSnapshotStore.unregisterListener(activeSnapshotListener);
+            mediaPreferences.unregister(mediaListener);
             handler.removeCallbacksAndMessages(null);glRenderer.setVisible(false);glRenderer.release();super.onDestroy();
         }
 
