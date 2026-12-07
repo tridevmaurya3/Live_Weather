@@ -267,6 +267,10 @@ public final class HeroGlPipeline {
 
     /** Draw only atmospheric effects when personal media already fills the surface. */
     public void drawFrame(boolean personalBackdrop) {
+        drawFrame(personalBackdrop, 0);
+    }
+
+    public void drawFrame(boolean personalBackdrop, int skyMask) {
         // No allocations here: the controller and renderer views are reused.
         if (transitionController.advance()) {
             GlSceneSnapshot visual = transitionController.current();
@@ -298,9 +302,9 @@ public final class HeroGlPipeline {
                 }
             }
         }
-        if (cloudsHealthy) {
+        if (cloudsHealthy && (!personalBackdrop || skyMask != 0)) {
             try {
-                cloudRenderer.drawFrame();
+                cloudRenderer.drawFrame(skyMask);
             } catch (RuntimeException error) {
                 cloudsHealthy = false;
                 diagnostics.recordRendererFault("clouds", "draw", error);

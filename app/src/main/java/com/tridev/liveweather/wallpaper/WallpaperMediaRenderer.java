@@ -44,6 +44,10 @@ final class WallpaperMediaRenderer {
     private final Handler handler;
     private final FloatBuffer quad = ByteBuffer.allocateDirect(8 * Float.BYTES)
             .order(ByteOrder.nativeOrder()).asFloatBuffer();
+    private final WallpaperSkyMask skyMask = new WallpaperSkyMask();
+    private boolean maskDirty = true;
+    private int maskScreenWidth;
+    private int maskScreenHeight;
     private final float[] videoTransform = new float[16];
     @Nullable private WallpaperMediaPreferences.Selection selected;
     @Nullable private WallpaperMediaPreferences.Selection loaded;
@@ -85,7 +89,7 @@ final class WallpaperMediaRenderer {
         }
     }
 
-    boolean draw(int width, int height) {
+    boolean draw(int width, int height, boolean weatherEffects) {
         if (selected == null) return false;
         if (!selected.sameMedia(loaded)) {
             release();
@@ -106,6 +110,7 @@ final class WallpaperMediaRenderer {
                 videoTexture.getTransformMatrix(videoTransform);
                 framePending = false;
                 frameReady = true;
+                maskDirty = true;
             } catch (RuntimeException error) {
                 fail(error);
             }
@@ -126,10 +131,30 @@ final class WallpaperMediaRenderer {
         quad.position(0);
         GLES20.glEnableVertexAttribArray(position);
         GLES20.glVertexAttribPointer(position, 2, GLES20.GL_FLOAT, false, 0, quad);
+        if (weatherEffects && (maskDirty || maskScreenWidth != width || maskScreenHeight != height)) {
+            if (width >= WallpaperSkyMask.WIDTH && height >= WallpaperSkyMask.HEIGHT) {
+                GLES20.glViewport(0, 0, WallpaperSkyMask.WIDTH, WallpaperSkyMask.HEIGHT);
+                try {
+                    GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+                    skyMask.capture(video);
+                } finally {
+                    GLES20.glViewport(0, 0, width, height);
+                }
+                maskDirty = false;
+                maskScreenWidth = width;
+                maskScreenHeight = height;
+            } else {
+                skyMask.release();
+            }
+        }
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
         GLES20.glDisableVertexAttribArray(position);
         GLES20.glBindTexture(target, 0);
         return true;
+    }
+
+    int skyMaskTexture() {
+        return skyMask.texture();
     }
 
     private void initialize(Uri uri, boolean video) throws IOException {
@@ -276,6 +301,8 @@ final class WallpaperMediaRenderer {
     }
 
     void release() {
+        skyMask.release();
+        maskDirty = true;
         stopVideo();
         if (texture != 0) GLES20.glDeleteTextures(1, new int[]{texture}, 0);
         if (program != 0) GLES20.glDeleteProgram(program);

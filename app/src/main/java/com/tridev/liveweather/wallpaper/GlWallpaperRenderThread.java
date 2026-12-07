@@ -85,8 +85,8 @@ public final class GlWallpaperRenderThread {
                 refreshRealityIfNeeded();
 
                 long renderStartNanos = System.nanoTime();
-                boolean mediaDrawn = mediaRenderer.draw(width, height);
-                if (!mediaDrawn || mediaEffects) pipeline.drawFrame(mediaDrawn);
+                boolean mediaDrawn = mediaRenderer.draw(width, height, mediaEffects);
+                if (!mediaDrawn || mediaEffects) pipeline.drawFrame(mediaDrawn, mediaDrawn ? mediaRenderer.skyMaskTexture() : 0);
                 if (!EGL14.eglSwapBuffers(display, eglSurface)) {
                     int eglError = EGL14.eglGetError();
                     scheduleEglRecovery(

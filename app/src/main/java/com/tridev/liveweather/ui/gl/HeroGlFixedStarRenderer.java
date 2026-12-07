@@ -20,7 +20,7 @@ import java.nio.FloatBuffer;
  */
 public final class HeroGlFixedStarRenderer {
 
-    private static final int BACKGROUND_COUNT = 112;
+    private static final int BACKGROUND_COUNT = 224;
     private static final int FLOATS_PER_STAR = 5; // RA, Dec, brightness, size, warm/cool mix
 
     private static final float[] BRIGHT_CATALOG = {
@@ -73,14 +73,14 @@ public final class HeroGlFixedStarRenderer {
             "  float az=atan(sinAz,cosAz);if(az<0.0){az+=TAU;}",
             "  float x=fract(az/TAU+(uParallax-0.5)*0.026);",
             "  float altDeg=alt*57.2957795131;float mapped=clamp(altDeg,-7.0,90.0);",
-            "  float y=0.52-mapped*0.0051;",
+            "  float y=0.59-mapped*0.00645;",
             "  gl_Position=vec4(x*2.0-1.0,1.0-y*2.0,0.0,1.0);",
             "  float horizonFade=smoothstep(-0.025,0.070,alt);",
             "  float phase=ra*7.31+dec*13.17+aStar.z*5.7;",
             "  float nearHorizon=1.0-smoothstep(0.10,0.72,max(0.0,sinAlt));",
-            "  float twinkleAmp=(0.012+nearHorizon*0.050)*(1.0-aStar.z*0.32);",
-            "  float scint=1.0+sin(uTime*(0.55+fract(abs(phase))*0.52)+phase)*twinkleAmp;",
-            "  vAlpha=clamp(aStar.z*uStarVis*horizonFade*scint,0.0,1.0);",
+            "  float twinkleAmp=(0.14+nearHorizon*0.19)*(1.0-aStar.z*0.32);",
+            "  float scint=1.0+sin(uTime*(1.45+fract(abs(phase))*2.30)+phase)*twinkleAmp;",
+            "  vAlpha=clamp(aStar.z*1.38*uStarVis*horizonFade*scint,0.0,1.0);",
             "  gl_PointSize=clamp(aStar.w*uPixelScale*2.0*(0.96+0.04*scint),2.0,9.6);",
             "  vColorMix=clamp(aColorMix,0.0,1.0);vBrightness=aStar.z;",
             "}"
@@ -102,7 +102,7 @@ public final class HeroGlFixedStarRenderer {
             "  float crossX=(1.0-smoothstep(0.012,0.16,abs(q.x)))*(1.0-smoothstep(0.15,0.48,abs(q.y)));",
             "  float crossY=(1.0-smoothstep(0.012,0.16,abs(q.y)))*(1.0-smoothstep(0.15,0.48,abs(q.x)));",
             "  float sparkle=(crossX+crossY)*0.5*vBrightness;",
-            "  float alpha=clamp((core*0.74+halo*0.21+sparkle*0.05)*vAlpha,0.0,0.92);",
+            "  float alpha=clamp((core*0.84+halo*0.18+sparkle*0.05)*vAlpha,0.0,0.92);",
             "  vec3 cool=vec3(0.70,0.82,1.0);vec3 warm=vec3(1.0,0.79,0.60);",
             "  vec3 color=mix(cool,warm,vColorMix);color=mix(color,vec3(1.0),0.38+vBrightness*0.24);",
             "  gl_FragColor=vec4(clamp(color,0.0,1.0),alpha);",

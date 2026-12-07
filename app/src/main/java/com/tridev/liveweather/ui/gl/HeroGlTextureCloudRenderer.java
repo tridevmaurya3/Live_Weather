@@ -28,6 +28,8 @@ public final class HeroGlTextureCloudRenderer {
             "#endif",
             "varying vec2 vUv;",
             "uniform sampler2D uNoise;",
+            "uniform sampler2D uSkyMask;",
+            "uniform float uMaskEnabled;",
             "uniform vec2 uResolution;",
             "uniform float uTime;",
             "uniform float uCloud;",
@@ -96,10 +98,11 @@ public final class HeroGlTextureCloudRenderer {
             "  vec2 p=vec2(vUv.x,1.0-vUv.y);",
             "  float aspect=uResolution.x/max(1.0,uResolution.y);",
             "  vec2 lightDir=normalize((uSunPos-p)*vec2(aspect,1.0)+vec2(0.001,-0.14));",
-            "  float sheet=max(smoothstep(0.53,0.98,uCloud),uStormCeiling);",
+            "  float wetCover=max(smoothstep(0.009,0.055,uRain),uStorm);",
+            "  float sheet=max(wetCover,max(smoothstep(0.53,0.98,uCloud),uStormCeiling));",
             "  float base=clamp(uCloud*0.75+uDensity*0.25,0.0,1.0);",
             "  vec2 wind=vec2(sin(uWindDir),cos(uWindDir)*0.24);",
-            "  vec2 flow=-wind*uTime*(0.003+0.014*uWind);",
+            "  vec2 flow=-wind*uTime*(0.003+0.014*uWind+wetCover*(0.014+0.014*uWind));",
             "  vec2 pan=vec2((uParallax-0.5)*0.09,0.0);",
             "  vec4 sum=vec4(0.0);",
             "  over(sum,layer(p,flow*0.36+pan*0.28+vec2(0.17,0.11),lightDir,base*0.57+uFarLayer*0.38,0.20,0.86,0.75));",
@@ -107,16 +110,19 @@ public final class HeroGlTextureCloudRenderer {
             "  over(sum,layer(p,flow+pan+vec2(0.32,0.73),lightDir,base*0.71+uNearLayer*0.27,0.45,0.48,sheet));",
             "  float overcast=smoothstep(0.73,1.0,uCloud);",
             "  float ceiling=max(uStorm*0.83,max(sheet*uRain*0.73,overcast*0.88));",
-            "  float blanket=ceiling*(1.0-smoothstep(0.43,0.80,p.y));",
+            "  float blanket=mix(ceiling*(1.0-smoothstep(0.43,0.80,p.y)),1.0,wetCover);",
             "  float ceilingTexture=noiseAt(p*vec2(0.36,0.61)+flow*0.52);",
-            "  float rainy=clamp(uRain*0.79+uStorm*0.52,0.0,1.0);",
-            "  vec3 gray=mix(vec3(0.64,0.67,0.70),vec3(0.24,0.28,0.34),rainy);",
+            "  float rainy=max(smoothstep(0.07,0.55,uRain),uStorm);",
+            "  vec3 gray=mix(vec3(0.61,0.63,0.65),vec3(0.27,0.28,0.30),rainy);",
             "  gray*=mix(0.23,1.0,smoothstep(-13.0,10.0,uSunAltitude));",
-            "  gray*=0.88+ceilingTexture*0.19;",
+            "  float bands=noiseAt(p*vec2(0.88,1.25)+flow*0.78+vec2(0.32,0.14));",
+            "  gray*=0.76+ceilingTexture*0.30+bands*0.20;",
+            "  sum.rgb=mix(sum.rgb,sum.rgb*mix(0.96,0.69,rainy),wetCover);",
             "  sum.rgb+=gray*blanket*(1.0-sum.a);",
             "  sum.a+=blanket*(1.0-sum.a);",
-            "  float fade=1.0-smoothstep(0.63,0.91,p.y);",
-            "  gl_FragColor=vec4(sum.rgb/max(sum.a,0.001),sum.a*fade*smoothstep(0.015,0.09,uCloud));",
+            "  float fade=mix(1.0-smoothstep(0.63,0.91,p.y),1.0,wetCover);",
+            "  float skyMask=mix(1.0,texture2D(uSkyMask,vUv).r,uMaskEnabled);",
+            "  gl_FragColor=vec4(sum.rgb/max(sum.a,0.001),sum.a*fade*skyMask*max(wetCover,smoothstep(0.015,0.09,uCloud)));",
             "}");
 
     private final FloatBuffer quad;
@@ -124,6 +130,8 @@ public final class HeroGlTextureCloudRenderer {
     private int texture;
     private int aPosition;
     private int uNoise;
+    private int uSkyMask;
+    private int uMaskEnabled;
     private int uResolution;
     private int uTime;
     private int uCloud;
@@ -171,6 +179,8 @@ public final class HeroGlTextureCloudRenderer {
         texture = GlDeterministicTextureFactory.createCloudNoiseTexture();
         aPosition = GLES20.glGetAttribLocation(program, "aPosition");
         uNoise = u("uNoise");
+        uSkyMask = u("uSkyMask");
+        uMaskEnabled = u("uMaskEnabled");
         uResolution = u("uResolution");
         uTime = u("uTime");
         uCloud = u("uCloud");
@@ -204,8 +214,13 @@ public final class HeroGlTextureCloudRenderer {
     }
 
     public void drawFrame() {
+        drawFrame(0);
+    }
+
+    public void drawFrame(int skyMask) {
         GlSceneSnapshot scene = snapshot;
-        if (program == 0 || texture == 0 || scene == null || scene.cloudCover < 0.015f) {
+        if (program == 0 || texture == 0 || scene == null || (scene.cloudCover < 0.015f && scene.rainIntensity < 0.009f
+                && scene.drizzleIntensity < 0.015f && scene.stormIntensity < 0.015f)) {
             return;
         }
 
@@ -216,6 +231,11 @@ public final class HeroGlTextureCloudRenderer {
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texture);
 
         GLES20.glUniform1i(uNoise, 0);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE1);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, skyMask == 0 ? texture : skyMask);
+        GLES20.glUniform1i(uSkyMask, 1);
+        GLES20.glUniform1f(uMaskEnabled, skyMask == 0 ? 0f : 1f);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
         GLES20.glUniform2f(uResolution, width, height);
         GLES20.glUniform1f(uTime, (System.nanoTime() - startNanos) / 1_000_000_000f);
         GLES20.glUniform1f(uCloud, scene.cloudCover);
