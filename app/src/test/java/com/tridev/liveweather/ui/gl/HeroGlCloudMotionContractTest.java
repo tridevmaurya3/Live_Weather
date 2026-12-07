@@ -23,9 +23,11 @@ public final class HeroGlCloudMotionContractTest {
     @Test
     public void densityAndLightingAreSampledWithoutSpriteTileBoundaries() throws Exception {
         String source = fragmentShader();
-        assertTrue(source.contains("float density=densityAt(q)"));
+        assertTrue(source.contains("float field=densityAt(q)"));
+        assertTrue(source.contains("float density=field-edge"));
         assertTrue(source.contains("densityAt(q+lightDir"));
-        assertTrue(source.contains("uStorm*0.65+uRain*0.36"));
+        assertTrue(source.contains("float darkWeather=clamp(uStorm*"));
+        assertTrue(source.contains("color=mix(fair,wet,darkWeather"));
         assertFalse(source.contains("atlasSample"));
         assertFalse(source.contains("spriteWrapped"));
     }
