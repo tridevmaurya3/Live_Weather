@@ -14,10 +14,9 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
-import androidx.core.widget.NestedScrollView;
 
+import com.tridev.liveweather.ui.WeatherSheet;
 import com.tridev.liveweather.R;
 import com.tridev.liveweather.data.local.AlertPreferences;
 import com.tridev.liveweather.domain.alert.AlertTruthPolicy;
@@ -88,16 +87,8 @@ public final class Phase8Renderer {
             if (openAlertsAction != null) openAlertsAction.run();
         });
 
-        TextView cityActive = activity.findViewById(R.id.cityActiveLocation);
-        LinearLayout cityCard = (LinearLayout) cityActive.getParent();
-        LinearLayout moreRoot = (LinearLayout) cityCard.getParent();
         alertsSection = card(true);
-        int cityIndex = moreRoot.indexOfChild(cityCard);
-        moreRoot.addView(
-                alertsSection,
-                Math.min(cityIndex + 1, moreRoot.getChildCount()),
-                top(-1, -2, 10)
-        );
+        activity.findViewById(R.id.moreAlertsAction).setOnClickListener(view -> scrollToAlerts());
 
         alertsSection.addView(section("Weather Alerts Center"));
         alertsSection.addView(caption(
@@ -329,15 +320,7 @@ public final class Phase8Renderer {
     }
 
     public void scrollToAlerts() {
-        View parent = (View) alertsSection.getParent();
-        while (parent != null && !(parent instanceof NestedScrollView)) {
-            android.view.ViewParent next = parent.getParent();
-            parent = next instanceof View ? (View) next : null;
-        }
-        if (parent instanceof NestedScrollView) {
-            NestedScrollView scroll = (NestedScrollView) parent;
-            scroll.post(() -> scroll.smoothScrollTo(0, Math.max(0, alertsSection.getTop() - dp(12))));
-        }
+        WeatherSheet.show(activity, R.string.more_alerts, alertsSection);
     }
 
     private View alertRow(
@@ -413,7 +396,7 @@ public final class Phase8Renderer {
             details.append("\n\nSmart Risk is derived by the app from weather data/model thresholds. It is not an official IMD warning.");
         }
 
-        new AlertDialog.Builder(activity)
+        new WeatherSheet.Choices(activity)
                 .setTitle(alert.getTitle())
                 .setMessage(details.toString())
                 .setPositiveButton(android.R.string.ok, null)

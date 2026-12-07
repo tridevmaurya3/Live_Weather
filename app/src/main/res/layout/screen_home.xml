@@ -16,109 +16,110 @@
         android:paddingBottom="@dimen/space_24">
 
         <TextView
+            style="@style/TextAppearance.LiveWeather.Title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:letterSpacing="0.12"
-            android:text="@string/home_brand"
-            android:textColor="@color/weather_aqua"
-            android:textSize="@dimen/text_caption"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_8"
-            android:text="@string/home_location_label"
-            android:textColor="@color/weather_text_tertiary"
-            android:textSize="@dimen/text_caption" />
-
-        <TextView
-            android:id="@+id/homeLocationValue"
-            style="@style/TextAppearance.LiveWeather.Section"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_2"
-            android:clickable="true"
-            android:focusable="true"
-            android:text="@string/home_location_waiting" />
+            android:text="@string/home_brand" />
 
         <LinearLayout
             android:id="@+id/homeHeroCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_12"
-            android:background="@drawable/bg_weather_hero_cloudy"
+            android:layout_marginTop="@dimen/space_8"
+            android:minHeight="240dp"
             android:orientation="vertical"
-            android:padding="@dimen/space_18">
+            android:paddingBottom="@dimen/space_8">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:gravity="center_vertical">
 
                 <TextView
-                    android:id="@+id/homeTemperature"
-                    style="@style/TextAppearance.LiveWeather.Temperature"
+                    android:id="@+id/homeLocationValue"
+                    style="@style/TextAppearance.LiveWeather.Body"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/space_8"
                     android:layout_weight="1"
-                    android:includeFontPadding="false"
-                    android:text="@string/home_temperature_placeholder" />
-
-                <TextView
-                    android:id="@+id/homeRefreshAction"
-                    android:layout_width="84dp"
-                    android:layout_height="44dp"
                     android:background="@drawable/bg_weather_chip"
                     android:clickable="true"
                     android:focusable="true"
-                    android:gravity="center"
-                    android:text="@string/home_refresh"
-                    android:textColor="@color/weather_text_primary"
-                    android:textSize="@dimen/text_caption"
-                    android:textStyle="bold" />
+                    android:gravity="center_vertical"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:text="@string/home_location_waiting" />
+
+                <ImageButton
+                    android:id="@+id/homeRefreshAction"
+                    android:layout_width="@dimen/touch_target_min"
+                    android:layout_height="@dimen/touch_target_min"
+                    android:background="@drawable/bg_weather_chip"
+                    android:contentDescription="@string/home_refresh"
+                    android:padding="13dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_weather_refresh" />
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/homeCondition"
-                style="@style/TextAppearance.LiveWeather.Title"
+            <Space
                 android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/homeTemperature"
+                style="@style/TextAppearance.LiveWeather.Temperature"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_2"
-                android:text="@string/home_condition_waiting" />
+                android:includeFontPadding="false"
+                android:text="@string/home_temperature_placeholder" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_8"
-                android:orientation="horizontal">
+                android:baselineAligned="false"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/homeCondition"
+                    style="@style/TextAppearance.LiveWeather.Section"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/home_condition_waiting" />
 
                 <TextView
                     android:id="@+id/homeFeelsLike"
-                    style="@style/TextAppearance.LiveWeather.Body"
+                    style="@style/TextAppearance.LiveWeather.Caption"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/home_feels_like" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical">
 
                 <TextView
                     android:id="@+id/homeHighLow"
-                    style="@style/TextAppearance.LiveWeather.Body"
+                    style="@style/TextAppearance.LiveWeather.Caption"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/home_high_low" />
+
+                <TextView
+                    android:id="@+id/homeSyncStatus"
+                    style="@style/TextAppearance.LiveWeather.Caption"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/space_16"
-                    android:text="@string/home_high_low" />
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="end|center_vertical"
+                    android:maxWidth="180dp"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:text="@string/home_sync_status" />
             </LinearLayout>
-
-            <TextView
-                android:id="@+id/homeSyncStatus"
-                style="@style/TextAppearance.LiveWeather.Caption"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_12"
-                android:clickable="true"
-                android:focusable="true"
-                android:text="@string/home_sync_status" />
         </LinearLayout>
 
         <LinearLayout
@@ -135,21 +136,20 @@
                 android:background="@drawable/bg_weather_card_compact"
                 android:minHeight="@dimen/metric_card_min_height"
                 android:orientation="vertical"
-                android:padding="@dimen/space_12">
-
-                <TextView
-                    style="@style/TextAppearance.LiveWeather.Caption"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/metric_humidity" />
+                android:padding="@dimen/space_8">
 
                 <TextView
                     android:id="@+id/homeHumidityValue"
                     style="@style/TextAppearance.LiveWeather.MetricValue"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_6"
                     android:text="@string/metric_placeholder" />
+
+                <TextView
+                    style="@style/TextAppearance.LiveWeather.Caption"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/metric_humidity" />
             </LinearLayout>
 
             <LinearLayout
@@ -161,21 +161,20 @@
                 android:background="@drawable/bg_weather_card_compact"
                 android:minHeight="@dimen/metric_card_min_height"
                 android:orientation="vertical"
-                android:padding="@dimen/space_12">
-
-                <TextView
-                    style="@style/TextAppearance.LiveWeather.Caption"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/metric_wind" />
+                android:padding="@dimen/space_8">
 
                 <TextView
                     android:id="@+id/homeWindValue"
                     style="@style/TextAppearance.LiveWeather.MetricValue"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_6"
                     android:text="@string/metric_placeholder" />
+
+                <TextView
+                    style="@style/TextAppearance.LiveWeather.Caption"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/metric_wind" />
             </LinearLayout>
 
             <LinearLayout
@@ -186,21 +185,20 @@
                 android:background="@drawable/bg_weather_card_compact"
                 android:minHeight="@dimen/metric_card_min_height"
                 android:orientation="vertical"
-                android:padding="@dimen/space_12">
-
-                <TextView
-                    style="@style/TextAppearance.LiveWeather.Caption"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/metric_rain" />
+                android:padding="@dimen/space_8">
 
                 <TextView
                     android:id="@+id/homeRainValue"
                     style="@style/TextAppearance.LiveWeather.MetricValue"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_6"
                     android:text="@string/metric_placeholder" />
+
+                <TextView
+                    style="@style/TextAppearance.LiveWeather.Caption"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/metric_rain" />
             </LinearLayout>
         </LinearLayout>
 
@@ -227,12 +225,29 @@
                 android:text="@string/dashboard_insight_waiting" />
         </LinearLayout>
 
-        <TextView
-            style="@style/TextAppearance.LiveWeather.Section"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_18"
-            android:text="@string/section_hourly" />
+            android:gravity="center_vertical">
+
+            <TextView
+                style="@style/TextAppearance.LiveWeather.Section"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/home_next_six_hours" />
+
+            <TextView
+                android:id="@+id/homeHourlyAction"
+                style="@style/TextAppearance.LiveWeather.Body"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/touch_target_min"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingHorizontal="@dimen/space_8"
+                android:text="@string/forecast_tab_hourly" />
+        </LinearLayout>
 
         <HorizontalScrollView
             android:layout_width="match_parent"
@@ -249,12 +264,30 @@
                 android:orientation="horizontal" />
         </HorizontalScrollView>
 
-        <TextView
-            style="@style/TextAppearance.LiveWeather.Section"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_18"
-            android:text="@string/dashboard_details_title" />
+            android:gravity="center_vertical">
+
+            <TextView
+                style="@style/TextAppearance.LiveWeather.Section"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/dashboard_details_title" />
+
+            <TextView
+                android:id="@+id/homeDetailsAction"
+                style="@style/TextAppearance.LiveWeather.Body"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/touch_target_min"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:gravity="center"
+                android:paddingHorizontal="@dimen/space_8"
+                android:text="@string/home_view_all_details" />
+        </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -270,7 +303,7 @@
                 android:background="@drawable/bg_weather_card_compact"
                 android:minHeight="100dp"
                 android:orientation="vertical"
-                android:padding="@dimen/space_12">
+                android:padding="@dimen/space_8">
 
                 <TextView style="@style/TextAppearance.LiveWeather.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/detail_sun" />
                 <TextView android:id="@+id/homeSunValue" style="@style/TextAppearance.LiveWeather.MetricValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_6" android:text="@string/metric_placeholder" />
@@ -285,43 +318,61 @@
                 android:background="@drawable/bg_weather_card_compact"
                 android:minHeight="100dp"
                 android:orientation="vertical"
-                android:padding="@dimen/space_12">
+                android:padding="@dimen/space_8">
 
                 <TextView style="@style/TextAppearance.LiveWeather.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/detail_uv" />
                 <TextView android:id="@+id/homeUvValue" style="@style/TextAppearance.LiveWeather.MetricValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_6" android:text="@string/metric_placeholder" />
             </LinearLayout>
-        </LinearLayout>
 
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_8" android:orientation="horizontal">
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="@dimen/space_4" android:layout_weight="1" android:background="@drawable/bg_weather_card_compact" android:minHeight="92dp" android:orientation="vertical" android:padding="@dimen/space_12">
-                <TextView style="@style/TextAppearance.LiveWeather.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/detail_pressure" />
-                <TextView android:id="@+id/homePressureValue" style="@style/TextAppearance.LiveWeather.MetricValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_6" android:text="@string/metric_placeholder" />
-            </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="@dimen/space_4" android:layout_weight="1" android:background="@drawable/bg_weather_card_compact" android:minHeight="92dp" android:orientation="vertical" android:padding="@dimen/space_12">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="@dimen/space_4" android:layout_weight="1" android:background="@drawable/bg_weather_card_compact" android:minHeight="@dimen/metric_card_min_height" android:orientation="vertical" android:padding="@dimen/space_8">
                 <TextView style="@style/TextAppearance.LiveWeather.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/detail_visibility" />
                 <TextView android:id="@+id/homeVisibilityValue" style="@style/TextAppearance.LiveWeather.MetricValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_6" android:text="@string/metric_placeholder" />
             </LinearLayout>
         </LinearLayout>
 
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_8" android:orientation="horizontal">
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="@dimen/space_4" android:layout_weight="1" android:background="@drawable/bg_weather_card_compact" android:minHeight="92dp" android:orientation="vertical" android:padding="@dimen/space_12">
-                <TextView style="@style/TextAppearance.LiveWeather.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/detail_clouds" />
-                <TextView android:id="@+id/homeCloudValue" style="@style/TextAppearance.LiveWeather.MetricValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_6" android:text="@string/metric_placeholder" />
-            </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="@dimen/space_4" android:layout_weight="1" android:background="@drawable/bg_weather_card_compact" android:minHeight="92dp" android:orientation="vertical" android:padding="@dimen/space_12">
-                <TextView style="@style/TextAppearance.LiveWeather.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/detail_dew_point" />
-                <TextView android:id="@+id/homeDewPointValue" style="@style/TextAppearance.LiveWeather.MetricValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_6" android:text="@string/metric_placeholder" />
-            </LinearLayout>
-        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/homeAdditionalDetails"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="@dimen/space_8"
+            android:visibility="gone">
 
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_8" android:orientation="horizontal">
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="@dimen/space_4" android:layout_weight="1" android:background="@drawable/bg_weather_card_compact" android:minHeight="92dp" android:orientation="vertical" android:padding="@dimen/space_12">
-                <TextView style="@style/TextAppearance.LiveWeather.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/detail_gusts" />
-                <TextView android:id="@+id/homeGustValue" style="@style/TextAppearance.LiveWeather.MetricValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_6" android:text="@string/metric_placeholder" />
+            <TextView
+                android:id="@+id/homeTenDaySummary"
+                style="@style/TextAppearance.LiveWeather.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="@dimen/space_8"
+                android:text="@string/quick_ten_day_sub" />
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_8" android:orientation="horizontal">
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="@dimen/space_4" android:layout_weight="1" android:background="@drawable/bg_weather_card_compact" android:minHeight="@dimen/metric_card_min_height" android:orientation="vertical" android:padding="@dimen/space_8">
+                    <TextView style="@style/TextAppearance.LiveWeather.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/detail_pressure" />
+                    <TextView android:id="@+id/homePressureValue" style="@style/TextAppearance.LiveWeather.MetricValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_6" android:text="@string/metric_placeholder" />
+                </LinearLayout>
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="@dimen/space_4" android:layout_weight="1" android:background="@drawable/bg_weather_card_compact" android:minHeight="92dp" android:orientation="vertical" android:padding="@dimen/space_12">
-                <TextView style="@style/TextAppearance.LiveWeather.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/detail_rain_chance" />
-                <TextView android:id="@+id/homeRainChanceValue" style="@style/TextAppearance.LiveWeather.MetricValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_6" android:text="@string/metric_placeholder" />
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_8" android:orientation="horizontal">
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="@dimen/space_4" android:layout_weight="1" android:background="@drawable/bg_weather_card_compact" android:minHeight="@dimen/metric_card_min_height" android:orientation="vertical" android:padding="@dimen/space_8">
+                    <TextView style="@style/TextAppearance.LiveWeather.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/detail_clouds" />
+                    <TextView android:id="@+id/homeCloudValue" style="@style/TextAppearance.LiveWeather.MetricValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_6" android:text="@string/metric_placeholder" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="@dimen/space_4" android:layout_weight="1" android:background="@drawable/bg_weather_card_compact" android:minHeight="@dimen/metric_card_min_height" android:orientation="vertical" android:padding="@dimen/space_8">
+                    <TextView style="@style/TextAppearance.LiveWeather.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/detail_dew_point" />
+                    <TextView android:id="@+id/homeDewPointValue" style="@style/TextAppearance.LiveWeather.MetricValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_6" android:text="@string/metric_placeholder" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_8" android:orientation="horizontal">
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="@dimen/space_4" android:layout_weight="1" android:background="@drawable/bg_weather_card_compact" android:minHeight="@dimen/metric_card_min_height" android:orientation="vertical" android:padding="@dimen/space_8">
+                    <TextView style="@style/TextAppearance.LiveWeather.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/detail_gusts" />
+                    <TextView android:id="@+id/homeGustValue" style="@style/TextAppearance.LiveWeather.MetricValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_6" android:text="@string/metric_placeholder" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="@dimen/space_4" android:layout_weight="1" android:background="@drawable/bg_weather_card_compact" android:minHeight="@dimen/metric_card_min_height" android:orientation="vertical" android:padding="@dimen/space_8">
+                    <TextView style="@style/TextAppearance.LiveWeather.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/detail_rain_chance" />
+                    <TextView android:id="@+id/homeRainChanceValue" style="@style/TextAppearance.LiveWeather.MetricValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_6" android:text="@string/metric_placeholder" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
 
@@ -333,42 +384,68 @@
             android:text="@string/dashboard_quick_actions" />
 
         <LinearLayout
-            android:id="@+id/homeForecastAction"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_8"
-            android:background="@drawable/bg_weather_card_compact"
-            android:clickable="true"
-            android:focusable="true"
-            android:orientation="vertical"
-            android:padding="@dimen/space_14">
+            android:layout_marginTop="@dimen/space_6"
+            android:baselineAligned="false">
 
-            <TextView style="@style/TextAppearance.LiveWeather.Section" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/quick_ten_day" />
-            <TextView android:id="@+id/homeTenDaySummary" style="@style/TextAppearance.LiveWeather.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_4" android:text="@string/quick_ten_day_sub" />
-        </LinearLayout>
+            <TextView
+                android:id="@+id/homeForecastAction"
+                style="@style/TextAppearance.LiveWeather.Body"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="2dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_weather_card_compact"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:minHeight="@dimen/touch_target_min"
+                android:padding="4dp"
+                android:text="@string/quick_ten_day" />
 
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_8" android:orientation="horizontal">
-            <LinearLayout android:id="@+id/homeRadarAction" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="@dimen/space_4" android:layout_weight="1" android:background="@drawable/bg_weather_card_compact" android:clickable="true" android:focusable="true" android:orientation="vertical" android:padding="@dimen/space_14">
-                <TextView style="@style/TextAppearance.LiveWeather.Section" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/quick_radar" />
-                <TextView style="@style/TextAppearance.LiveWeather.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_4" android:text="@string/quick_radar_sub" />
-            </LinearLayout>
-            <LinearLayout android:id="@+id/homeAirAction" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="@dimen/space_4" android:layout_weight="1" android:background="@drawable/bg_weather_card_compact" android:clickable="true" android:focusable="true" android:orientation="vertical" android:padding="@dimen/space_14">
-                <TextView style="@style/TextAppearance.LiveWeather.Section" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/quick_air" />
-                <TextView style="@style/TextAppearance.LiveWeather.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_4" android:text="@string/quick_air_sub" />
-            </LinearLayout>
+            <TextView
+                android:id="@+id/homeRadarAction"
+                style="@style/TextAppearance.LiveWeather.Body"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="2dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_weather_card_compact"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:minHeight="@dimen/touch_target_min"
+                android:padding="4dp"
+                android:text="@string/quick_radar" />
+
+            <TextView
+                android:id="@+id/homeAirAction"
+                style="@style/TextAppearance.LiveWeather.Body"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="2dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_weather_card_compact"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:minHeight="@dimen/touch_target_min"
+                android:padding="4dp"
+                android:text="@string/quick_air" />
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_10"
-            android:background="@drawable/bg_weather_wallpaper_preview"
+            android:background="@drawable/bg_weather_card_compact"
             android:orientation="vertical"
             android:padding="@dimen/space_16">
 
             <TextView style="@style/TextAppearance.LiveWeather.Section" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/home_wallpaper_title" />
             <TextView android:id="@+id/homeWallpaperSummary" style="@style/TextAppearance.LiveWeather.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_6" android:text="@string/home_wallpaper_body" />
-            <TextView android:id="@+id/homeWallpaperAction" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="@dimen/space_14" android:background="@drawable/bg_weather_button_primary" android:clickable="true" android:focusable="true" android:gravity="center" android:text="@string/home_wallpaper_action" android:textColor="@color/white" android:textSize="@dimen/text_body" android:textStyle="bold" />
+            <TextView android:id="@+id/homeWallpaperAction" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="@dimen/space_14" android:background="@drawable/bg_weather_button_primary" android:clickable="true" android:focusable="true" android:gravity="center" android:text="@string/home_wallpaper_action" android:textColor="@color/weather_on_champagne" android:textSize="@dimen/text_body" android:textStyle="bold" />
         </LinearLayout>
 
         <TextView

@@ -17,12 +17,15 @@ import android.os.Looper;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.widget.TextView;
+import android.widget.RadioGroup;
+import android.widget.ImageView;
+import android.util.Size;
+import android.view.ViewGroup;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.graphics.Insets;
@@ -31,6 +34,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.tridev.liveweather.ui.WeatherSheet;
 import com.tridev.liveweather.core.location.DeviceLocationManager;
 import com.tridev.liveweather.core.location.LocationContinuityPolicy;
 import com.tridev.liveweather.core.location.PlaceNameResolver;
@@ -62,12 +66,18 @@ import com.tridev.liveweather.worker.WallpaperWeatherScheduler;
 import com.tridev.liveweather.worker.WeatherAlertScheduler;
 
 import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MainActivity extends AppCompatActivity {
 
     private static final String STATE_SELECTED_DESTINATION = "selected_destination";
     private static final String PREF_LOCATION_PERMISSION_REQUESTED = "location_permission_requested";
 
+    private final ExecutorService wallpaperThumbnails = Executors.newSingleThreadExecutor();
+    private Uri thumbnailUri;
+    private android.app.Dialog citySearchDialog;
     private View pageContainer;
     private View pageHome;
     private View pageForecast;
@@ -149,6 +159,7 @@ public class MainActivity extends AppCompatActivity {
 
         applySystemInsets();
         setupBottomNavigation(savedInstanceState);
+        setupCompactPanels(savedInstanceState);
         setupQuickActions();
         setupWidgetEngine();
         setupWallpaperEngine();
@@ -238,6 +249,9 @@ public class MainActivity extends AppCompatActivity {
         pageWallpaper = findViewById(R.id.pageWallpaper);
         pageMore = findViewById(R.id.pageMore);
         bottomNavigation = findViewById(R.id.bottomNavigation);
+        bottomNavigation.setItemActiveIndicatorEnabled(true);
+        bottomNavigation.setItemActiveIndicatorColor(android.content.res.ColorStateList.valueOf(
+                getColor(R.color.weather_active_indicator)));
         homeLocationValue = findViewById(R.id.homeLocationValue);
         homeSyncStatus = findViewById(R.id.homeSyncStatus);
         forecastStatus = findViewById(R.id.forecastStatus);
@@ -269,8 +283,40 @@ public class MainActivity extends AppCompatActivity {
         renderDestination(destinationId);
     }
 
+    private void setupCompactPanels(Bundle savedInstanceState) {
+        RadioGroup tabs = findViewById(R.id.forecastTabs);
+        tabs.setOnCheckedChangeListener((group, selected) -> {
+            pageForecast.scrollTo(0, 0);
+            findViewById(R.id.forecastHourlyPage).setVisibility(
+                    selected == R.id.forecastTabHourly ? View.VISIBLE : View.GONE);
+            findViewById(R.id.forecastDailyPage).setVisibility(
+                    selected == R.id.forecastTabDaily ? View.VISIBLE : View.GONE);
+            findViewById(R.id.forecastSkyPage).setVisibility(
+                    selected == R.id.forecastTabSky ? View.VISIBLE : View.GONE);
+        });
+        tabs.check(savedInstanceState == null ? R.id.forecastTabDaily
+                : savedInstanceState.getInt("forecast_tab", R.id.forecastTabDaily));
+        // Bind and retain the live views in their original hierarchy until the first open.
+        bindSheet(R.id.homeDetailsAction, R.id.homeAdditionalDetails, R.string.dashboard_details_title);
+        bindSheet(R.id.cityOpenSearch, R.id.citySearchPanel, R.string.city_open_search);
+    }
+
+    private void bindSheet(int actionId, int contentId, int title) {
+        View content = findViewById(contentId);
+        ViewGroup originalParent = (ViewGroup) content.getParent();
+        findViewById(actionId).setOnClickListener(view -> {
+            if (content.getParent() == originalParent) {
+                originalParent.removeView(content);
+                content.setVisibility(View.VISIBLE);
+            }
+            android.app.Dialog dialog = WeatherSheet.show(this, title, content);
+            if (contentId == R.id.citySearchPanel && dialog != null) citySearchDialog = dialog;
+        });
+    }
+
     private void setupQuickActions() {
-        bindNavigationAction(R.id.homeForecastAction, R.id.nav_forecast);
+        findViewById(R.id.homeForecastAction).setOnClickListener(view -> openForecastTab(R.id.forecastTabDaily));
+        findViewById(R.id.homeHourlyAction).setOnClickListener(view -> openForecastTab(R.id.forecastTabHourly));
         bindNavigationAction(R.id.homeRadarAction, R.id.nav_radar);
         bindNavigationAction(R.id.homeWallpaperAction, R.id.nav_wallpaper);
 
@@ -294,6 +340,13 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void openForecastTab(int tab) {
+        RadioGroup tabs = findViewById(R.id.forecastTabs);
+        tabs.check(tab);
+        bottomNavigation.setSelectedItemId(R.id.nav_forecast);
+        if (pageForecast instanceof androidx.core.widget.NestedScrollView) pageForecast.scrollTo(0, 0);
+    }
+
     private void setupWidgetEngine() {
         View widgetsAction = findViewById(R.id.moreWidgetsAction);
         if (widgetsAction == null) return;
@@ -303,7 +356,7 @@ public class MainActivity extends AppCompatActivity {
                     getString(R.string.widget_compact_name),
                     getString(R.string.widget_wide_name)
             };
-            new AlertDialog.Builder(this)
+            new WeatherSheet.Choices(this)
                     .setTitle(R.string.widget_choose_title)
                     .setItems(options, (dialog, which) -> {
                         if (which == 0) requestPinWeatherWidget(CompactWeatherWidgetProvider.class);
@@ -380,6 +433,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupWallpaperSources() {
+        findViewById(R.id.wallpaperPersonalPreviewAction).setOnClickListener(
+                view -> openLiveWallpaperPreview()
+        );
         findViewById(R.id.wallpaperSourceWeather).setOnClickListener(view -> {
             wallpaperMediaPreferences.select(Source.WEATHER);
             refreshWallpaperSourceUi();
@@ -399,7 +455,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        new AlertDialog.Builder(this)
+        new WeatherSheet.Choices(this)
                 .setTitle(source == Source.PHOTO ? R.string.wallpaper_source_photo : R.string.wallpaper_source_video)
                 .setItems(new CharSequence[]{getText(R.string.wallpaper_use_saved), getText(R.string.wallpaper_choose_another)},
                         (dialog, index) -> {
@@ -446,13 +502,16 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void refreshWallpaperSourceUi() {
-        Source source = wallpaperMediaPreferences.load().source;
+        WallpaperMediaPreferences.Selection selection = wallpaperMediaPreferences.load();
+        Source source = selection.source;
+        updateWallpaperThumbnail(selection.uri);
         boolean weather = source == Source.WEATHER;
         TextView status = findViewById(R.id.wallpaperSourceStatus);
         status.setText(weather ? R.string.wallpaper_source_weather_status
                 : source == Source.PHOTO ? R.string.wallpaper_source_photo_status
                 : R.string.wallpaper_source_video_status);
         findViewById(R.id.wallpaperWeatherPreview).setVisibility(weather ? View.VISIBLE : View.GONE);
+        findViewById(R.id.wallpaperPersonalPreview).setVisibility(weather ? View.GONE : View.VISIBLE);
         findViewById(R.id.wallpaperCelestialSummary).setVisibility(weather ? View.VISIBLE : View.GONE);
         findViewById(R.id.wallpaperMediaEffects).setVisibility(weather ? View.GONE : View.VISIBLE);
         findViewById(R.id.wallpaperSceneryOptions).setVisibility(weather ? View.VISIBLE : View.GONE);
@@ -463,10 +522,39 @@ public class MainActivity extends AppCompatActivity {
         highlightWallpaperSource(R.id.wallpaperSourceVideo, source == Source.VIDEO);
     }
 
+    private void updateWallpaperThumbnail(Uri uri) {
+        if (Objects.equals(thumbnailUri, uri)) return;
+
+        thumbnailUri = uri;
+        ImageView preview = findViewById(R.id.wallpaperPersonalThumbnail);
+        preview.setImageDrawable(null);
+        if (uri == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return;
+
+        wallpaperThumbnails.execute(() -> {
+            try {
+                android.graphics.Bitmap thumbnail = getContentResolver().loadThumbnail(
+                        uri, new Size(720, 440), null);
+                runOnUiThread(() -> {
+                    if (!isDestroyed() && uri.equals(thumbnailUri)) preview.setImageBitmap(thumbnail);
+                });
+            } catch (java.io.IOException | RuntimeException unavailable) {
+                // The full wallpaper preview still handles sources without provider thumbnails.
+            }
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (citySearchDialog != null) citySearchDialog.dismiss();
+        wallpaperThumbnails.shutdownNow();
+        super.onDestroy();
+    }
+
     private void highlightWallpaperSource(int id, boolean selected) {
-        View button = findViewById(id);
+        TextView button = findViewById(id);
         button.setSelected(selected);
-        button.setBackgroundResource(selected ? R.drawable.bg_weather_chip_selected : R.drawable.bg_weather_chip);
+        button.setTextColor(getColor(selected ? R.color.weather_on_champagne : R.color.weather_text_primary));
+        button.setBackgroundResource(selected ? R.drawable.bg_weather_button_primary : R.drawable.bg_weather_chip);
     }
 
     private void setupAirQualityEngine() {
@@ -611,6 +699,10 @@ public class MainActivity extends AppCompatActivity {
         cityScreenRenderer.setCallbacks(new CityScreenRenderer.Callbacks() {
             @Override public void onSearch(String query) { cityViewModel.searchCities(query); }
             @Override public void onUseCity(CityLocation city) {
+                if (citySearchDialog != null) {
+                    citySearchDialog.dismiss();
+                    citySearchDialog = null;
+                }
                 cityViewModel.selectCity(city);
                 activateCity(city, true, true);
             }
@@ -637,8 +729,12 @@ public class MainActivity extends AppCompatActivity {
         homeLocationValue.setOnClickListener(view -> {
             performLightHaptic(view);
             CityLocation selectedCity = cityViewModel.getSelectedCity();
-            if (selectedCity != null) bottomNavigation.setSelectedItemId(R.id.nav_more);
-            else requestLocationAccess();
+            if (selectedCity == null && !deviceLocationManager.hasLocationPermission()) {
+                requestLocationAccess();
+            } else {
+                bottomNavigation.setSelectedItemId(R.id.nav_more);
+                findViewById(R.id.cityOpenSearch).performClick();
+            }
         });
 
         CityLocation selectedCity = cityViewModel.getSelectedCity();
@@ -873,6 +969,8 @@ public class MainActivity extends AppCompatActivity {
 
     private void renderDestination(int itemId) {
         pageHome.setVisibility(itemId == R.id.nav_home ? View.VISIBLE : View.GONE);
+        findViewById(R.id.homeReadabilityScrim).setVisibility(
+                itemId == R.id.nav_home ? View.VISIBLE : View.GONE);
         pageForecast.setVisibility(itemId == R.id.nav_forecast ? View.VISIBLE : View.GONE);
         pageRadar.setVisibility(itemId == R.id.nav_radar ? View.VISIBLE : View.GONE);
         pageWallpaper.setVisibility(itemId == R.id.nav_wallpaper ? View.VISIBLE : View.GONE);
@@ -882,6 +980,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         outState.putInt(STATE_SELECTED_DESTINATION, bottomNavigation.getSelectedItemId());
+        RadioGroup tabs = findViewById(R.id.forecastTabs);
+        outState.putInt("forecast_tab", tabs.getCheckedRadioButtonId());
         super.onSaveInstanceState(outState);
     }
 }

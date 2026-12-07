@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Core atmospheric backgrounds -->
-    <color name="weather_background">#07111F</color>
-    <color name="weather_background_mid">#0A1A2C</color>
-    <color name="weather_background_soft">#0F263E</color>
-    <color name="weather_background_deep">#040A12</color>
+    <color name="weather_background">#101719</color>
+    <color name="weather_background_mid">#172122</color>
+    <color name="weather_background_soft">#243331</color>
+    <color name="weather_background_deep">#0D1619</color>
 
     <!-- Glass and compact navigation surfaces -->
-    <color name="weather_surface">#12253A</color>
-    <color name="weather_surface_glass">#D4142A41</color>
-    <color name="weather_surface_glass_soft">#A0122A42</color>
-    <color name="weather_surface_glass_light">#661B3854</color>
-    <color name="weather_nav_bar">#F20A1727</color>
-    <color name="weather_border">#2EDCEBFF</color>
-    <color name="weather_border_strong">#4DDCEBFF</color>
-    <color name="weather_divider">#1FDCEBFF</color>
+    <color name="weather_surface">#1B2526</color>
+    <color name="weather_surface_glass">#E01B2526</color>
+    <color name="weather_surface_glass_soft">#C9172324</color>
+    <color name="weather_surface_glass_light">#9C243331</color>
+    <color name="weather_nav_bar">#DE101818</color>
+    <color name="weather_border">#29D7E4DB</color>
+    <color name="weather_border_strong">#62D7E4DB</color>
+    <color name="weather_divider">#22D7E4DB</color>
 
     <!-- Weather accents -->
     <color name="weather_sky_blue">#79C7FF</color>
@@ -29,14 +29,19 @@
     <color name="weather_danger">#FF8E9E</color>
 
     <!-- Text -->
-    <color name="weather_text_primary">#F6FAFF</color>
-    <color name="weather_text_secondary">#B8C7D9</color>
-    <color name="weather_text_tertiary">#7F91A6</color>
-    <color name="weather_text_muted">#62758A</color>
+    <color name="weather_text_primary">#F5F3EB</color>
+    <color name="weather_text_secondary">#CDD7D1</color>
+    <color name="weather_text_tertiary">#AFBCB6</color>
+    <color name="weather_text_muted">#A9B5B2</color>
+
+    <color name="weather_champagne">#E5D0A0</color>
+    <color name="weather_on_champagne">#24231B</color>
+    <color name="weather_mint">#B8D7C4</color>
 
     <!-- Navigation state -->
-    <color name="weather_nav_active">#79C7FF</color>
-    <color name="weather_nav_inactive">#93A7BC</color>
+    <color name="weather_active_indicator">#20E5D0A0</color>
+    <color name="weather_nav_active">#E5D0A0</color>
+    <color name="weather_nav_inactive">#A9B5B2</color>
 
     <!-- Compatibility aliases -->
     <color name="black">#FF000000</color>

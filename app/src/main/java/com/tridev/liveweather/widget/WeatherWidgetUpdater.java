@@ -129,6 +129,15 @@ public final class WeatherWidgetUpdater {
         manager.updateAppWidget(appWidgetId, views);
     }
 
+    static RemoteViews preview(Context context, int appWidgetId, WidgetPreferences.Config config) {
+        WeatherCache.CachedWeather cached = resolveCached(context, config);
+        android.appwidget.AppWidgetProviderInfo info =
+                AppWidgetManager.getInstance(context).getAppWidgetInfo(appWidgetId);
+        return info != null && WideWeatherWidgetProvider.class.getName().equals(info.provider.getClassName())
+                ? wideViews(context, appWidgetId, config, cached, null)
+                : compactViews(context, appWidgetId, config, cached, null);
+    }
+
     @Nullable
     private static WeatherCache.CachedWeather resolveCached(
             @NonNull Context context,

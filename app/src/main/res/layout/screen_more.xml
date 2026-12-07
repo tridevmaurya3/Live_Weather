@@ -78,62 +78,84 @@
                 android:textSize="@dimen/text_body"
                 android:textStyle="bold" />
 
+            <TextView
+                android:id="@+id/cityOpenSearch"
+                style="@style/TextAppearance.LiveWeather.Body"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/touch_target_min"
+                android:layout_marginTop="@dimen/space_6"
+                android:background="@drawable/bg_weather_chip"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:text="@string/city_open_search" />
+
             <LinearLayout
+                android:id="@+id/citySearchPanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_16"
-                android:orientation="horizontal">
+                android:orientation="vertical"
+                android:padding="@dimen/space_16"
+                android:visibility="gone">
 
-                <EditText
-                    android:id="@+id/citySearchInput"
-                    android:layout_width="0dp"
-                    android:layout_height="48dp"
-                    android:layout_marginEnd="@dimen/space_8"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_weather_card_compact"
-                    android:hint="@string/city_search_hint"
-                    android:imeOptions="actionSearch"
-                    android:inputType="textCapWords"
-                    android:maxLines="1"
-                    android:paddingStart="@dimen/space_14"
-                    android:paddingEnd="@dimen/space_14"
-                    android:singleLine="true"
-                    android:textColor="@color/weather_text_primary"
-                    android:textColorHint="@color/weather_text_tertiary"
-                    android:textSize="@dimen/text_body" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_16"
+                    android:orientation="horizontal">
+
+                    <EditText
+                        android:id="@+id/citySearchInput"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginEnd="@dimen/space_8"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_weather_card_compact"
+                        android:hint="@string/city_search_hint"
+                        android:imeOptions="actionSearch"
+                        android:inputType="textCapWords"
+                        android:maxLines="1"
+                        android:paddingStart="@dimen/space_14"
+                        android:paddingEnd="@dimen/space_14"
+                        android:singleLine="true"
+                        android:textColor="@color/weather_text_primary"
+                        android:textColorHint="@color/weather_text_tertiary"
+                        android:textSize="@dimen/text_body" />
+
+                    <TextView
+                        android:id="@+id/citySearchButton"
+                        android:layout_width="86dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_weather_button_primary"
+                        android:gravity="center"
+                        android:text="@string/city_search"
+                        android:textColor="@color/weather_on_champagne"
+                        android:textSize="@dimen/text_body"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
                 <TextView
-                    android:id="@+id/citySearchButton"
-                    android:layout_width="86dp"
-                    android:layout_height="48dp"
-                    android:background="@drawable/bg_weather_button_primary"
-                    android:gravity="center"
-                    android:text="@string/city_search"
-                    android:textColor="@color/white"
-                    android:textSize="@dimen/text_body"
-                    android:textStyle="bold" />
+                    android:id="@+id/citySearchStatus"
+                    style="@style/TextAppearance.LiveWeather.Caption"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_8"
+                    android:text="@string/city_search_hint_status" />
+
+                <TextView
+                    style="@style/TextAppearance.LiveWeather.Section"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_16"
+                    android:text="@string/city_search_results_title" />
+
+                <LinearLayout
+                    android:id="@+id/citySearchResults"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
             </LinearLayout>
-
-            <TextView
-                android:id="@+id/citySearchStatus"
-                style="@style/TextAppearance.LiveWeather.Caption"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_8"
-                android:text="@string/city_search_hint_status" />
-
-            <TextView
-                style="@style/TextAppearance.LiveWeather.Section"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_16"
-                android:text="@string/city_search_results_title" />
-
-            <LinearLayout
-                android:id="@+id/citySearchResults"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
 
             <TextView
                 style="@style/TextAppearance.LiveWeather.Section"
@@ -161,21 +183,20 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_10"
-            android:orientation="horizontal">
+            android:orientation="vertical">
 
             <LinearLayout
                 android:id="@+id/moreWidgetsAction"
-                android:layout_width="0dp"
-                android:layout_height="104dp"
-                android:layout_marginEnd="@dimen/space_4"
-                android:layout_weight="1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="54dp"
                 android:background="@drawable/bg_weather_card_compact"
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
                 android:gravity="center_vertical"
                 android:orientation="vertical"
-                android:padding="@dimen/space_14">
+                android:padding="@dimen/space_8">
 
                 <TextView
                     style="@style/TextAppearance.LiveWeather.Section"
@@ -192,14 +213,18 @@
             </LinearLayout>
 
             <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="104dp"
-                android:layout_marginStart="@dimen/space_4"
-                android:layout_weight="1"
+                android:layout_marginTop="@dimen/space_4"
+                android:id="@+id/moreAlertsAction"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="54dp"
                 android:background="@drawable/bg_weather_card_compact"
                 android:gravity="center_vertical"
                 android:orientation="vertical"
-                android:padding="@dimen/space_14">
+                android:padding="@dimen/space_8">
 
                 <TextView
                     style="@style/TextAppearance.LiveWeather.Section"
@@ -220,17 +245,20 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_8"
-            android:orientation="horizontal">
+            android:orientation="vertical">
 
             <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="104dp"
-                android:layout_marginEnd="@dimen/space_4"
-                android:layout_weight="1"
+                android:id="@+id/moreAirAction"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="54dp"
                 android:background="@drawable/bg_weather_card_compact"
                 android:gravity="center_vertical"
                 android:orientation="vertical"
-                android:padding="@dimen/space_14">
+                android:padding="@dimen/space_8">
 
                 <TextView
                     style="@style/TextAppearance.LiveWeather.Section"
@@ -247,14 +275,14 @@
             </LinearLayout>
 
             <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="104dp"
-                android:layout_marginStart="@dimen/space_4"
-                android:layout_weight="1"
+                android:layout_marginTop="@dimen/space_4"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="54dp"
                 android:background="@drawable/bg_weather_card_compact"
                 android:gravity="center_vertical"
                 android:orientation="vertical"
-                android:padding="@dimen/space_14">
+                android:padding="@dimen/space_8">
 
                 <TextView
                     style="@style/TextAppearance.LiveWeather.Section"

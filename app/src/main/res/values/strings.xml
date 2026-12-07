@@ -8,7 +8,7 @@
     <string name="nav_more">More</string>
 
     <!-- Home -->
-    <string name="home_brand">LIVE WEATHER</string>
+    <string name="home_brand">Live Weather</string>
     <string name="home_location_label">CURRENT LOCATION</string>
     <string name="home_location_waiting">Location not connected</string>
     <string name="home_location_requesting">Detecting current location…</string>
@@ -191,4 +191,15 @@
     <string name="status_phase_five">PHASE 5 · ADVANCED FORECAST &amp; SKY REALITY</string>
     <string name="status_phase_six">PHASE 6 · LIVE DETAILS &amp; CELESTIAL TIMELINE</string>
     <string name="status_real_nature_engine">REAL LIVE NATURE ENGINE · A+B+C+D ACTIVE</string>
+    <string name="forecast_tab_hourly">Hourly</string>
+    <string name="forecast_tab_daily">10 days</string>
+    <string name="forecast_tab_sky">Sky</string>
+    <string name="home_view_all_details">View all ›</string>
+    <string name="radar_compact_title">Radar</string>
+    <string name="radar_layer_clouds_short">Clouds</string>
+    <string name="city_open_search">Search for a city</string>
+    <string name="widget_setup_title">Widget setup</string>
+    <string name="weather_close_panel">Close panel</string>
+    <string name="wallpaper_personal_preview">Personal background preview</string>
+    <string name="home_next_six_hours">Next 6 hours</string>
 </resources>

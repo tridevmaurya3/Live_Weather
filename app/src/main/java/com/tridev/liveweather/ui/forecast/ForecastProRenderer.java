@@ -51,7 +51,7 @@ public final class ForecastProRenderer {
     @Nullable private WeatherResponse currentResponse;
     private int chartStartIndex;
     private int selectedHourlyIndex = -1;
-    private int expandedDayIndex = 0;
+    private int expandedDayIndex = -1;
     private double currentLatitude = Double.NaN;
     private double currentLongitude = Double.NaN;
 
@@ -254,7 +254,16 @@ public final class ForecastProRenderer {
                 : Collections.emptyList();
 
         forecastDailySummary.setText(ForecastIntelligence.tenDayOverview(currentResponse));
-        if (expandedDayIndex >= count) expandedDayIndex = 0;
+        if (expandedDayIndex >= count) expandedDayIndex = -1;
+
+        double lowest = Double.POSITIVE_INFINITY;
+        double highest = Double.NEGATIVE_INFINITY;
+        for (int index = 0; index < count; index++) {
+            Double low = WeatherFormatter.valueAt(daily.getTemperature2mMin(), index);
+            Double high = WeatherFormatter.valueAt(daily.getTemperature2mMax(), index);
+            if (low != null && Double.isFinite(low)) lowest = Math.min(lowest, low);
+            if (high != null && Double.isFinite(high)) highest = Math.max(highest, high);
+        }
 
         for (int index = 0; index < count; index++) {
             final int selectedDay = index;
@@ -283,30 +292,27 @@ public final class ForecastProRenderer {
             card.setClickable(true);
             card.setFocusable(true);
 
-            TextView header = new TextView(activity);
-            header.setTextColor(ContextCompat.getColor(activity, R.color.weather_text_primary));
-            header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-            header.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-            header.setPadding(dp(2), dp(3), dp(2), dp(3));
-            header.setText(String.format(
-                    Locale.getDefault(),
-                    "%s  %s %s  %s\nH %s · L %s · Forecast precip %s · UV %s",
-                    expanded ? "▾" : "▸",
-                    WeatherFormatter.symbol(code, null),
-                    day,
-                    WeatherFormatter.condition(code),
-                    WeatherFormatter.temperature(high),
-                    WeatherFormatter.temperature(low),
-                    WeatherFormatter.percent(probability),
-                    uv == null ? "—" : String.format(Locale.getDefault(), "%.1f", uv)
-            ));
+            LinearLayout header = new LinearLayout(activity);
+            header.setGravity(Gravity.CENTER_VERTICAL);
+            header.setBaselineAligned(false);
+            TextView condition = dayCell(day + "  " + WeatherFormatter.symbol(code, null));
+            header.addView(condition, new LinearLayout.LayoutParams(0, -2, 1.6f));
+            header.addView(dayCell(WeatherFormatter.percent(probability)),
+                    new LinearLayout.LayoutParams(0, -2, 0.8f));
+            header.addView(temperatureRange(low, high, lowest, highest),
+                    new LinearLayout.LayoutParams(0, dp(5), 1.25f));
+            TextView temperatures = dayCell(WeatherFormatter.temperature(low) + "  " + WeatherFormatter.temperature(high));
+            temperatures.setGravity(Gravity.END);
+            header.addView(temperatures, new LinearLayout.LayoutParams(0, -2, 1.45f));
 
             TextView details = new TextView(activity);
             details.setVisibility(expanded ? View.VISIBLE : View.GONE);
             details.setTextColor(ContextCompat.getColor(activity, R.color.weather_text_secondary));
             details.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
             details.setPadding(dp(2), dp(9), dp(2), dp(4));
-            String detailText = ForecastIntelligence.dailyDetails(daily, index);
+            String detailText = WeatherFormatter.condition(code) + " · UV "
+                    + (uv == null ? "—" : String.format(Locale.getDefault(), "%.1f", uv))
+                    + "\n" + ForecastIntelligence.dailyDetails(daily, index);
             if (index < celestial.size()) {
                 CelestialDayState sky = celestial.get(index);
                 detailText += String.format(
@@ -324,6 +330,9 @@ public final class ForecastProRenderer {
             card.addView(details);
             card.setContentDescription(
                     day + " forecast. " + WeatherFormatter.condition(code)
+                            + ", rain " + WeatherFormatter.percent(probability)
+                            + ", low " + WeatherFormatter.temperature(low)
+                            + ", high " + WeatherFormatter.temperature(high)
                             + ". Tap to " + (expanded ? "collapse" : "expand") + " details."
             );
             card.setOnClickListener(view -> {
@@ -333,6 +342,36 @@ public final class ForecastProRenderer {
             });
             forecastDailyContainer.addView(card);
         }
+    }
+
+    private TextView dayCell(String text) {
+        TextView cell = new TextView(activity);
+        cell.setTextColor(activity.getColor(R.color.weather_text_primary));
+        cell.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        cell.setText(text);
+        cell.setPadding(dp(2), 0, dp(2), 0);
+        return cell;
+    }
+
+    private LinearLayout temperatureRange(Double low, Double high, double lowest, double highest) {
+        LinearLayout track = new LinearLayout(activity);
+        track.setBackgroundColor(activity.getColor(R.color.weather_divider));
+        track.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        if (low == null || high == null || !Double.isFinite(low) || !Double.isFinite(high)
+                || !Double.isFinite(lowest) || !Double.isFinite(highest) || high < low) return track;
+
+        double span = Math.max(1, highest - lowest);
+        float start = (float) Math.max(0, Math.min(0.95, (low - lowest) / span));
+        float end = (float) Math.max(start + 0.04, Math.min(1, (high - lowest) / span));
+        View range = new View(activity);
+        range.setBackground(new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{activity.getColor(R.color.weather_mint), activity.getColor(R.color.weather_champagne)}
+        ));
+        track.addView(new View(activity), new LinearLayout.LayoutParams(0, -1, start));
+        track.addView(range, new LinearLayout.LayoutParams(0, -1, end - start));
+        track.addView(new View(activity), new LinearLayout.LayoutParams(0, -1, 1 - end));
+        return track;
     }
 
     private void selectRelativeChartHour(int relativeIndex) {

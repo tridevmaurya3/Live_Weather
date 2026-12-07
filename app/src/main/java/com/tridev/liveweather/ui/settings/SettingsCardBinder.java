@@ -9,8 +9,8 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 
+import com.tridev.liveweather.ui.WeatherSheet;
 import com.tridev.liveweather.R;
 import com.tridev.liveweather.data.local.PerformancePreferences;
 import com.tridev.liveweather.data.local.UnitPreferences;
@@ -82,7 +82,7 @@ public final class SettingsCardBinder {
                 activity.getString(R.string.phase16_units_custom)
         };
 
-        new AlertDialog.Builder(activity)
+        new WeatherSheet.Choices(activity)
                 .setTitle(R.string.phase16_units_title)
                 .setMessage(current.summary())
                 .setItems(options, (dialog, which) -> {
@@ -104,7 +104,7 @@ public final class SettingsCardBinder {
                 activity.getString(R.string.phase16_distance_row, current.distanceLabel())
         };
 
-        new AlertDialog.Builder(activity)
+        new WeatherSheet.Choices(activity)
                 .setTitle(R.string.phase16_custom_units_title)
                 .setItems(categories, (dialog, which) -> showUnitChoiceDialog(activity, which))
                 .setNegativeButton(android.R.string.cancel, null)
@@ -156,7 +156,7 @@ public final class SettingsCardBinder {
                 break;
         }
 
-        new AlertDialog.Builder(activity)
+        new WeatherSheet.Choices(activity)
                 .setTitle(title)
                 .setSingleChoiceItems(choices, checked, (dialog, which) -> {
                     UnitPreferences.Units updated = withChoice(current, category, which);
@@ -260,7 +260,7 @@ public final class SettingsCardBinder {
                 ? 1
                 : current == PerformancePreferences.Mode.BATTERY ? 2 : 0;
 
-        new AlertDialog.Builder(activity)
+        new WeatherSheet.Choices(activity)
                 .setTitle(R.string.phase16_performance_title)
                 .setSingleChoiceItems(options, checked, (dialog, which) -> {
                     PerformancePreferences.Mode mode = which == 1

@@ -223,7 +223,8 @@ public final class CityScreenRenderer {
         button.setGravity(Gravity.CENTER);
         button.setText(label);
         button.setTextSize(12f);
-        button.setTextColor(ContextCompat.getColor(activity, R.color.weather_text_primary));
+        button.setTextColor(ContextCompat.getColor(activity,
+                primary ? R.color.weather_on_champagne : R.color.weather_text_primary));
         button.setBackgroundResource(
                 primary ? R.drawable.bg_weather_button_primary : R.drawable.bg_weather_chip
         );

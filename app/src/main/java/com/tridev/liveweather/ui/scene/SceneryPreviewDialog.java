@@ -245,7 +245,7 @@ public final class SceneryPreviewDialog {
         useScene.setText(mode == SceneryMode.AUTO
                 ? R.string.wallpaper_scenery_preview_use_auto
                 : R.string.wallpaper_scenery_preview_use);
-        useScene.setTextColor(ContextCompat.getColor(context, R.color.white));
+        useScene.setTextColor(ContextCompat.getColor(context, R.color.weather_on_champagne));
         useScene.setGravity(Gravity.CENTER);
         useScene.setSingleLine(true);
         useScene.setMinHeight(dp(context, 52));

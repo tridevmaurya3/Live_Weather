@@ -24,14 +24,14 @@
     <dimen name="text_caption">12sp</dimen>
     <dimen name="text_body">14sp</dimen>
     <dimen name="text_body_large">16sp</dimen>
-    <dimen name="text_section">18sp</dimen>
-    <dimen name="text_title">22sp</dimen>
+    <dimen name="text_section">15sp</dimen>
+    <dimen name="text_title">28sp</dimen>
     <dimen name="text_display">34sp</dimen>
-    <dimen name="text_temperature">64sp</dimen>
+    <dimen name="text_temperature">72sp</dimen>
 
     <dimen name="touch_target_min">48dp</dimen>
     <dimen name="nav_bar_min_height">58dp</dimen>
-    <dimen name="nav_icon_size">22dp</dimen>
-    <dimen name="compact_card_min_height">76dp</dimen>
-    <dimen name="metric_card_min_height">82dp</dimen>
+    <dimen name="nav_icon_size">19dp</dimen>
+    <dimen name="compact_card_min_height">52dp</dimen>
+    <dimen name="metric_card_min_height">56dp</dimen>
 </resources>

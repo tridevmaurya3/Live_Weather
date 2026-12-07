@@ -15,6 +15,7 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
 import com.tridev.liveweather.R;
+import com.tridev.liveweather.ui.WeatherSheet;
 import com.tridev.liveweather.data.local.SceneryFavoritesPreferences;
 import com.tridev.liveweather.data.local.SceneryRecentPreferences;
 import com.tridev.liveweather.data.local.WallpaperPreferences;
@@ -308,6 +309,25 @@ public final class ScenerySelectorView extends LinearLayout {
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
 
+        LinearLayout catalog = new LinearLayout(context);
+        catalog.setOrientation(VERTICAL);
+        catalog.setPadding(dp(16), dp(8), dp(16), dp(16));
+        while (getChildCount() > 2) {
+            View item = getChildAt(2);
+            ViewGroup.LayoutParams params = item.getLayoutParams();
+            removeViewAt(2);
+            catalog.addView(item, params);
+        }
+        setBackgroundResource(R.drawable.bg_weather_card_compact);
+        setPadding(dp(10), dp(8), dp(10), dp(8));
+        setMinimumHeight(dp(48));
+        setClickable(true);
+        setFocusable(true);
+        setContentDescription(context.getString(R.string.wallpaper_scenery_title));
+        setOnClickListener(view -> WeatherSheet.show(
+                context, R.string.wallpaper_scenery_title, catalog
+        ));
+
         renderSelection();
     }
 
@@ -338,49 +358,19 @@ public final class ScenerySelectorView extends LinearLayout {
         titleParams.topMargin = dp(12);
         addView(title, titleParams);
 
-        addView(buildSceneScroller(context, modes), new LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        ));
-    }
-
-    @NonNull
-    private HorizontalScrollView buildSceneScroller(
-            @NonNull Context context,
-            @NonNull SceneryMode[] modes
-    ) {
-        HorizontalScrollView scroller = new HorizontalScrollView(context);
-        scroller.setHorizontalScrollBarEnabled(false);
-        scroller.setVerticalScrollBarEnabled(false);
-        scroller.setFillViewport(false);
-        scroller.setClipToPadding(false);
-        scroller.setOverScrollMode(OVER_SCROLL_NEVER);
-
-        LinearLayout row = new LinearLayout(context);
-        row.setOrientation(HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setClipChildren(false);
-        row.setClipToPadding(false);
-        row.setPadding(0, dp(8), 0, 0);
-
-        for (int index = 0; index < modes.length; index++) {
-            SceneryMode mode = modes[index];
-            SceneryPreviewCardView card = createSceneCard(context, mode);
-            sceneCards[indexOfMode(mode)] = card;
-
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    dp(136),
-                    dp(152)
-            );
-            if (index < modes.length - 1) params.setMarginEnd(dp(10));
-            row.addView(card, params);
+        for (int index = 0; index < modes.length; index += 2) {
+            LinearLayout row = new LinearLayout(context);
+            row.setPadding(0, dp(6), 0, 0);
+            for (int column = index; column < Math.min(index + 2, modes.length); column++) {
+                SceneryMode mode = modes[column];
+                SceneryPreviewCardView card = createSceneCard(context, mode);
+                sceneCards[indexOfMode(mode)] = card;
+                LayoutParams params = new LayoutParams(0, dp(77), 1f);
+                if (column == index) params.setMarginEnd(dp(6));
+                row.addView(card, params);
+            }
+            addView(row);
         }
-
-        scroller.addView(row, new HorizontalScrollView.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        ));
-        return scroller;
     }
 
     @NonNull

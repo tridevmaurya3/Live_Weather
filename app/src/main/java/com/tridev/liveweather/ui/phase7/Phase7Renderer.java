@@ -12,9 +12,9 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
-import androidx.core.widget.NestedScrollView;
 
 import com.tridev.liveweather.R;
+import com.tridev.liveweather.ui.WeatherSheet;
 import com.tridev.liveweather.data.remote.dto.AirQualityResponse;
 import com.tridev.liveweather.domain.AirQualityUiState;
 import com.tridev.liveweather.domain.CelestialIntelligence;
@@ -51,12 +51,8 @@ public final class Phase7Renderer {
     public Phase7Renderer(@NonNull Activity activity) {
         this.activity = activity;
 
-        TextView cityActive = activity.findViewById(R.id.cityActiveLocation);
-        LinearLayout cityCard = (LinearLayout) cityActive.getParent();
-        LinearLayout moreRoot = (LinearLayout) cityCard.getParent();
         airSection = createCard(true);
-        int cityIndex = moreRoot.indexOfChild(cityCard);
-        moreRoot.addView(airSection, Math.min(cityIndex + 1, moreRoot.getChildCount()));
+        activity.findViewById(R.id.moreAirAction).setOnClickListener(view -> scrollToAirQuality());
 
         TextView airTitle = sectionTitle("Air Quality Intelligence");
         airSection.addView(airTitle);
@@ -198,15 +194,7 @@ public final class Phase7Renderer {
     }
 
     public void scrollToAirQuality() {
-        View parent = (View) airSection.getParent();
-        while (parent != null && !(parent instanceof NestedScrollView)) {
-            android.view.ViewParent next = parent.getParent();
-            parent = next instanceof View ? (View) next : null;
-        }
-        if (parent instanceof NestedScrollView) {
-            NestedScrollView scroll = (NestedScrollView) parent;
-            scroll.post(() -> scroll.smoothScrollTo(0, Math.max(0, airSection.getTop() - dp(12))));
-        }
+        WeatherSheet.show(activity, R.string.more_air_quality, airSection);
     }
 
     private void renderHourly(AirQualityResponse response) {
@@ -328,7 +316,7 @@ public final class Phase7Renderer {
         view.setText(text);
         view.setGravity(Gravity.CENTER);
         view.setBackgroundResource(R.drawable.bg_weather_button_primary);
-        view.setTextColor(ContextCompat.getColor(activity, R.color.white));
+        view.setTextColor(ContextCompat.getColor(activity, R.color.weather_on_champagne));
         view.setTextSize(13f);
         view.setTypeface(Typeface.DEFAULT_BOLD);
         return view;

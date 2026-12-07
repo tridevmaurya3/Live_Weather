@@ -116,7 +116,7 @@ public final class UiQualityPolicy {
             TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
                     temperature,
                     compactLargeText ? 30 : 36,
-                    64,
+                    72,
                     2,
                     TypedValue.COMPLEX_UNIT_SP
             );

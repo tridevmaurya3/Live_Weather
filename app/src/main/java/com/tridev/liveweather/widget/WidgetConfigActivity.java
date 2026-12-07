@@ -6,6 +6,8 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.ArrayAdapter;
+import android.widget.AdapterView;
+import android.widget.FrameLayout;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
@@ -18,6 +20,7 @@ import android.widget.Toast;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.tridev.liveweather.R;
 import com.tridev.liveweather.data.local.SavedCityStore;
 import com.tridev.liveweather.domain.CityLocation;
 
@@ -29,6 +32,7 @@ public final class WidgetConfigActivity extends AppCompatActivity {
 
     private int appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
     private final List<CityLocation> savedCities = new ArrayList<>();
+    private FrameLayout preview;
     private RadioButton activeSource;
     private RadioButton fixedSource;
     private Spinner citySpinner;
@@ -53,20 +57,31 @@ public final class WidgetConfigActivity extends AppCompatActivity {
         setTitle("Configure Live Weather widget");
         setContentView(buildContent());
         restoreExistingConfig();
+        updatePreview();
     }
 
     private View buildContent() {
         ScrollView scroll = new ScrollView(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(20), dp(20), dp(28));
+        root.setPadding(dp(16), dp(14), dp(16), dp(20));
+        scroll.setFillViewport(true);
+        scroll.setBackgroundResource(R.drawable.bg_weather_foundation);
         scroll.addView(root, new ScrollView.LayoutParams(
                 ScrollView.LayoutParams.MATCH_PARENT,
                 ScrollView.LayoutParams.WRAP_CONTENT
         ));
 
-        TextView title = text("Weather source", 20, true);
+        TextView title = new TextView(this);
+        title.setTextAppearance(R.style.TextAppearance_LiveWeather_Title);
+        title.setText(R.string.widget_setup_title);
         root.addView(title);
+
+        preview = new FrameLayout(this);
+        preview.setBackgroundResource(R.drawable.bg_weather_foundation);
+        preview.setDescendantFocusability(FrameLayout.FOCUS_BLOCK_DESCENDANTS);
+        root.addView(preview, new LinearLayout.LayoutParams(-1, dp(144)));
+        root.addView(text("Location source", 15, true), marginTop(8));
         TextView sourceHelp = text(
                 "Follow the app's active weather, or lock this widget to one of your saved cities.",
                 14,
@@ -78,16 +93,20 @@ public final class WidgetConfigActivity extends AppCompatActivity {
         RadioGroup sourceGroup = new RadioGroup(this);
         sourceGroup.setOrientation(RadioGroup.VERTICAL);
         activeSource = new RadioButton(this);
+        activeSource.setMinHeight(dp(48));
         activeSource.setText("Follow active weather");
         activeSource.setId(View.generateViewId());
         fixedSource = new RadioButton(this);
+        fixedSource.setMinHeight(dp(48));
         fixedSource.setText("Fixed saved city");
         fixedSource.setId(View.generateViewId());
         sourceGroup.addView(activeSource);
         sourceGroup.addView(fixedSource);
         root.addView(sourceGroup, marginTop(10));
 
-        citySpinner = new Spinner(this);
+        citySpinner = new androidx.appcompat.widget.AppCompatSpinner(this, Spinner.MODE_DROPDOWN);
+        citySpinner.setPopupBackgroundResource(R.drawable.bg_weather_sheet);
+        citySpinner.setMinimumHeight(dp(48));
         List<String> cityLabels = new ArrayList<>();
         for (CityLocation city : savedCities) cityLabels.add(city.getDisplayName());
         if (cityLabels.isEmpty()) cityLabels.add("No saved cities yet");
@@ -110,12 +129,20 @@ public final class WidgetConfigActivity extends AppCompatActivity {
             root.addView(empty, marginTop(6));
         }
 
-        sourceGroup.setOnCheckedChangeListener((group, checkedId) ->
-                citySpinner.setEnabled(checkedId == fixedSource.getId() && !savedCities.isEmpty())
-        );
+        sourceGroup.setOnCheckedChangeListener((group, checkedId) -> {
+            citySpinner.setEnabled(checkedId == fixedSource.getId() && !savedCities.isEmpty());
+            updatePreview();
+        });
+        citySpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View item, int position, long id) {
+                updatePreview();
+            }
 
-        TextView appearanceTitle = text("Appearance", 20, true);
-        root.addView(appearanceTitle, marginTop(24));
+            @Override public void onNothingSelected(AdapterView<?> parent) {}
+        });
+
+        TextView appearanceTitle = text("Appearance", 15, true);
+        root.addView(appearanceTitle, marginTop(10));
 
         RadioGroup appearanceGroup = new RadioGroup(this);
         appearanceGroup.setOrientation(RadioGroup.VERTICAL);
@@ -127,13 +154,16 @@ public final class WidgetConfigActivity extends AppCompatActivity {
         transparentAppearance.setId(View.generateViewId());
         appearanceGroup.addView(glassAppearance);
         appearanceGroup.addView(transparentAppearance);
-        root.addView(appearanceGroup, marginTop(8));
+        root.addView(appearanceGroup, marginTop(4));
+        appearanceGroup.setOnCheckedChangeListener((group, checkedId) -> updatePreview());
 
         Button add = new Button(this);
         add.setText("Add / Update widget");
         add.setAllCaps(false);
         add.setOnClickListener(v -> saveAndFinish());
-        root.addView(add, marginTop(26));
+        add.setBackgroundResource(R.drawable.bg_weather_button_primary);
+        add.setTextColor(getColor(R.color.weather_on_champagne));
+        root.addView(add, marginTop(10));
 
         Button cancel = new Button(this);
         cancel.setText("Cancel");
@@ -142,6 +172,31 @@ public final class WidgetConfigActivity extends AppCompatActivity {
         root.addView(cancel, marginTop(8));
 
         return scroll;
+    }
+
+    private void updatePreview() {
+        if (transparentAppearance == null) return;
+
+        int position = citySpinner.getSelectedItemPosition();
+        CityLocation city = fixedSource.isChecked() && position >= 0 && position < savedCities.size()
+                ? savedCities.get(position) : null;
+        WidgetPreferences.Appearance appearance = transparentAppearance.isChecked()
+                ? WidgetPreferences.Appearance.TRANSPARENT : WidgetPreferences.Appearance.GLASS;
+        WidgetPreferences.Config config = new WidgetPreferences.Config(
+                city == null ? WidgetPreferences.SourceMode.ACTIVE : WidgetPreferences.SourceMode.FIXED_CITY,
+                appearance,
+                city == null ? null : city.getDisplayName(),
+                city == null ? Double.NaN : city.getLatitude(),
+                city == null ? Double.NaN : city.getLongitude());
+        preview.removeAllViews();
+        View sample = WeatherWidgetUpdater.preview(this, appWidgetId, config).apply(this, preview);
+        sample.setOnClickListener(null);
+        for (int id : new int[]{R.id.widgetCompactRefresh, R.id.widgetWideRefresh,
+                R.id.widgetCompactBrand, R.id.widgetWideBrand}) {
+            View action = sample.findViewById(id);
+            if (action != null) action.setOnClickListener(null);
+        }
+        preview.addView(sample, new FrameLayout.LayoutParams(-1, -1));
     }
 
     private void restoreExistingConfig() {

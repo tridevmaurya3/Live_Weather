@@ -34,7 +34,6 @@ public final class WeatherScreenRenderer {
     private final Activity activity;
     private final View skyAtmosphereOverlay;
 
-    private final View homeHeroCard;
     private final TextView homeTemperature;
     private final TextView homeCondition;
     private final TextView homeFeelsLike;
@@ -79,7 +78,6 @@ public final class WeatherScreenRenderer {
         this.activity = activity;
         skyAtmosphereOverlay = activity.findViewById(R.id.skyAtmosphereOverlay);
 
-        homeHeroCard = activity.findViewById(R.id.homeHeroCard);
         homeTemperature = activity.findViewById(R.id.homeTemperature);
         homeCondition = activity.findViewById(R.id.homeCondition);
         homeFeelsLike = activity.findViewById(R.id.homeFeelsLike);
@@ -169,7 +167,6 @@ public final class WeatherScreenRenderer {
                     resolved.getIsDay()
             );
 
-            applyHeroMode(DashboardIntelligence.heroMode(response));
 
             homeTemperature.setText(WeatherFormatter.temperature(current.getTemperature2m()));
             homeCondition.setText(symbol + "  " + condition);
@@ -217,7 +214,6 @@ public final class WeatherScreenRenderer {
             );
             wallpaperPreviewCondition.setText(symbol + "  " + condition + " · " + dayPart);
         } else {
-            applyHeroMode(DashboardIntelligence.HeroMode.CLOUDY);
             homeVisibilityValue.setText(R.string.metric_placeholder);
             homeCloudValue.setText(R.string.metric_placeholder);
             homeDewPointValue.setText(R.string.metric_placeholder);
@@ -230,35 +226,6 @@ public final class WeatherScreenRenderer {
         renderDaily(response);
         renderWindSummary(current, daily);
         renderSkyReality(response, latitude, longitude);
-    }
-
-    private void applyHeroMode(@NonNull DashboardIntelligence.HeroMode mode) {
-        int background;
-        switch (mode) {
-            case CLEAR_DAY:
-                background = R.drawable.bg_weather_hero_clear_day;
-                break;
-            case CLEAR_NIGHT:
-                background = R.drawable.bg_weather_hero_clear_night;
-                break;
-            case RAIN:
-                background = R.drawable.bg_weather_hero_rain;
-                break;
-            case STORM:
-                background = R.drawable.bg_weather_hero_storm;
-                break;
-            case SNOW:
-                background = R.drawable.bg_weather_hero_snow;
-                break;
-            case FOG:
-                background = R.drawable.bg_weather_hero_fog;
-                break;
-            case CLOUDY:
-            default:
-                background = R.drawable.bg_weather_hero_cloudy;
-                break;
-        }
-        homeHeroCard.setBackgroundResource(background);
     }
 
     private void renderDailyHeadline(WeatherResponse.DailyWeather daily) {
@@ -343,7 +310,7 @@ public final class WeatherScreenRenderer {
 
         for (int offset = 0; offset < homeCount; offset++) {
             int index = startIndex + offset;
-            addHourlyChip(homeHourlyContainer, hourly, index, offset == 0, 78);
+            addHourlyChip(homeHourlyContainer, hourly, index, offset == 0, 54);
         }
 
         for (int offset = 0; offset < forecastCount; offset++) {
@@ -375,10 +342,10 @@ public final class WeatherScreenRenderer {
         TextView chip = new TextView(activity);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 dp(widthDp),
-                dp(88)
+                dp(container == homeHourlyContainer ? 68 : 88)
         );
         if (container.getChildCount() > 0) {
-            params.setMarginStart(dp(8));
+            params.setMarginStart(dp(container == homeHourlyContainer ? 4 : 8));
         }
         chip.setLayoutParams(params);
         chip.setBackgroundResource(R.drawable.bg_weather_chip);
@@ -639,7 +606,6 @@ public final class WeatherScreenRenderer {
     }
 
     private void renderEmptyWeather() {
-        applyHeroMode(DashboardIntelligence.HeroMode.CLOUDY);
         homeTemperature.setText(R.string.home_temperature_placeholder);
         homeCondition.setText(R.string.home_condition_waiting);
         homeFeelsLike.setText(R.string.home_feels_like);

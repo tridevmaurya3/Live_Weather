@@ -100,7 +100,7 @@
         <FrameLayout
             android:id="@+id/wallpaperWeatherPreview"
             android:layout_width="match_parent"
-            android:layout_height="360dp"
+            android:layout_height="200dp"
             android:layout_marginTop="@dimen/space_16"
             android:background="@drawable/bg_weather_wallpaper_preview"
             android:clipToOutline="true">
@@ -150,6 +150,36 @@
                     android:shadowRadius="4"
                     android:text="@string/wallpaper_preview_waiting" />
             </LinearLayout>
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/wallpaperPersonalPreview"
+            android:layout_width="match_parent"
+            android:layout_height="200dp"
+            android:layout_marginTop="@dimen/space_8"
+            android:background="@drawable/bg_weather_card_compact"
+            android:clipToOutline="true"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/wallpaperPersonalThumbnail"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="centerCrop" />
+
+            <TextView
+                android:id="@+id/wallpaperPersonalPreviewAction"
+                style="@style/TextAppearance.LiveWeather.Body"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/touch_target_min"
+                android:layout_gravity="bottom|start"
+                android:layout_margin="@dimen/space_8"
+                android:background="@drawable/bg_weather_chip"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/wallpaper_personal_preview" />
         </FrameLayout>
 
         <TextView
@@ -228,79 +258,116 @@
             android:paddingEnd="@dimen/space_10"
             android:paddingBottom="@dimen/space_8">
 
-            <androidx.appcompat.widget.SwitchCompat
-                android:id="@+id/switchRainParticles"
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:checked="true"
-                android:text="@string/wallpaper_effect_rain"
-                android:textColor="@color/weather_text_primary"
-                android:textSize="@dimen/text_body" />
+                android:layout_height="wrap_content"
+                android:baselineAligned="false">
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switchRainParticles"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="@dimen/space_8"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:checked="true"
+                    android:text="@string/wallpaper_effect_rain"
+                    android:textColor="@color/weather_text_primary"
+                    android:textSize="@dimen/text_caption" />
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switchCloudMovement"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:checked="true"
+                    android:text="@string/wallpaper_effect_clouds"
+                    android:textColor="@color/weather_text_primary"
+                    android:textSize="@dimen/text_caption" />
+            </LinearLayout>
 
-            <androidx.appcompat.widget.SwitchCompat
-                android:id="@+id/switchCloudMovement"
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:checked="true"
-                android:text="@string/wallpaper_effect_clouds"
-                android:textColor="@color/weather_text_primary"
-                android:textSize="@dimen/text_body" />
+                android:layout_height="wrap_content"
+                android:baselineAligned="false">
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switchLightning"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="@dimen/space_8"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:checked="true"
+                    android:text="@string/wallpaper_effect_lightning"
+                    android:textColor="@color/weather_text_primary"
+                    android:textSize="@dimen/text_caption" />
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switchSnow"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:checked="true"
+                    android:text="@string/wallpaper_effect_snow"
+                    android:textColor="@color/weather_text_primary"
+                    android:textSize="@dimen/text_caption" />
+            </LinearLayout>
 
-            <androidx.appcompat.widget.SwitchCompat
-                android:id="@+id/switchLightning"
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:checked="true"
-                android:text="@string/wallpaper_effect_lightning"
-                android:textColor="@color/weather_text_primary"
-                android:textSize="@dimen/text_body" />
+                android:layout_height="wrap_content"
+                android:baselineAligned="false">
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switchFog"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="@dimen/space_8"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:checked="true"
+                    android:text="@string/wallpaper_effect_fog"
+                    android:textColor="@color/weather_text_primary"
+                    android:textSize="@dimen/text_caption" />
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switchStars"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:checked="true"
+                    android:text="@string/wallpaper_effect_stars"
+                    android:textColor="@color/weather_text_primary"
+                    android:textSize="@dimen/text_caption" />
+            </LinearLayout>
 
-            <androidx.appcompat.widget.SwitchCompat
-                android:id="@+id/switchSnow"
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:checked="true"
-                android:text="@string/wallpaper_effect_snow"
-                android:textColor="@color/weather_text_primary"
-                android:textSize="@dimen/text_body" />
-
-            <androidx.appcompat.widget.SwitchCompat
-                android:id="@+id/switchFog"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:checked="true"
-                android:text="@string/wallpaper_effect_fog"
-                android:textColor="@color/weather_text_primary"
-                android:textSize="@dimen/text_body" />
-
-            <androidx.appcompat.widget.SwitchCompat
-                android:id="@+id/switchStars"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:checked="true"
-                android:text="@string/wallpaper_effect_stars"
-                android:textColor="@color/weather_text_primary"
-                android:textSize="@dimen/text_body" />
-
-            <androidx.appcompat.widget.SwitchCompat
-                android:id="@+id/switchBatteryAdaptive"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:checked="true"
-                android:text="@string/wallpaper_effect_battery"
-                android:textColor="@color/weather_text_primary"
-                android:textSize="@dimen/text_body" />
+                android:layout_height="wrap_content"
+                android:baselineAligned="false">
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switchBatteryAdaptive"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="@dimen/space_8"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:checked="true"
+                    android:text="@string/wallpaper_effect_battery"
+                    android:textColor="@color/weather_text_primary"
+                    android:textSize="@dimen/text_caption" />
+                <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+            </LinearLayout>
         </LinearLayout>
 
         <TextView
             android:id="@+id/applyWallpaperButton"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_min"
             android:layout_marginTop="@dimen/space_14"
             android:background="@drawable/bg_weather_button_primary"
             android:gravity="center"
             android:text="@string/wallpaper_apply"
-            android:textColor="@color/white"
+            android:textColor="@color/weather_on_champagne"
             android:textSize="@dimen/text_body"
             android:textStyle="bold" />
 

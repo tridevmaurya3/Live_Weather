@@ -1,9 +1,9 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
 
-    <style name="Base.Theme.LiveWeather" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/weather_sky_blue</item>
-        <item name="colorOnPrimary">@color/weather_background</item>
-        <item name="colorSecondary">@color/weather_aqua</item>
+    <style name="Base.Theme.LiveWeather" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/weather_champagne</item>
+        <item name="colorOnPrimary">@color/weather_on_champagne</item>
+        <item name="colorSecondary">@color/weather_mint</item>
         <item name="colorOnSecondary">@color/weather_background</item>
         <item name="colorTertiary">@color/weather_violet</item>
         <item name="colorOnTertiary">@color/weather_background</item>

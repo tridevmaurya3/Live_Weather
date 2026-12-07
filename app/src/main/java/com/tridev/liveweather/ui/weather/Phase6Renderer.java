@@ -32,7 +32,6 @@ public final class Phase6Renderer {
 
     private final Activity activity;
 
-    private final android.view.View homeHeroCard;
     private final TextView homeCondition;
     private final TextView homeRainValue;
     private final TextView homeWeatherInsight;
@@ -59,7 +58,6 @@ public final class Phase6Renderer {
     public Phase6Renderer(@NonNull Activity activity) {
         this.activity = activity;
 
-        homeHeroCard = activity.findViewById(R.id.homeHeroCard);
         homeCondition = activity.findViewById(R.id.homeCondition);
         homeRainValue = activity.findViewById(R.id.homeRainValue);
         homeWeatherInsight = activity.findViewById(R.id.homeWeatherInsight);
@@ -169,36 +167,6 @@ public final class Phase6Renderer {
             ));
         }
 
-        applyHero(DashboardIntelligence.heroMode(resolved.getWeatherCode(), isDay));
-    }
-
-    private void applyHero(@NonNull DashboardIntelligence.HeroMode mode) {
-        int background;
-        switch (mode) {
-            case CLEAR_DAY:
-                background = R.drawable.bg_weather_hero_clear_day;
-                break;
-            case CLEAR_NIGHT:
-                background = R.drawable.bg_weather_hero_clear_night;
-                break;
-            case RAIN:
-                background = R.drawable.bg_weather_hero_rain;
-                break;
-            case STORM:
-                background = R.drawable.bg_weather_hero_storm;
-                break;
-            case SNOW:
-                background = R.drawable.bg_weather_hero_snow;
-                break;
-            case FOG:
-                background = R.drawable.bg_weather_hero_fog;
-                break;
-            case CLOUDY:
-            default:
-                background = R.drawable.bg_weather_hero_cloudy;
-                break;
-        }
-        homeHeroCard.setBackgroundResource(background);
     }
 
     private void renderCelestialTimeline(

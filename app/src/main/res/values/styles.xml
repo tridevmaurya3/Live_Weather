@@ -10,13 +10,15 @@
     <style name="TextAppearance.LiveWeather.Temperature" parent="TextAppearance.Material3.DisplayLarge">
         <item name="android:textColor">@color/weather_text_primary</item>
         <item name="android:textSize">@dimen/text_temperature</item>
+        <item name="android:fontFamily">serif</item>
         <item name="android:textStyle">normal</item>
     </style>
 
     <style name="TextAppearance.LiveWeather.Title" parent="TextAppearance.Material3.TitleLarge">
         <item name="android:textColor">@color/weather_text_primary</item>
         <item name="android:textSize">@dimen/text_title</item>
-        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">serif</item>
+        <item name="android:textStyle">normal</item>
     </style>
 
     <style name="TextAppearance.LiveWeather.Section" parent="TextAppearance.Material3.TitleMedium">
@@ -68,4 +70,16 @@
         <item name="cornerSize">@dimen/radius_large</item>
     </style>
 
+    <style name="Widget.LiveWeather.Segment" parent="Widget.AppCompat.CompoundButton.RadioButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginEnd">2dp</item>
+        <item name="android:minHeight">@dimen/touch_target_min</item>
+        <item name="android:button">@null</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/bg_weather_segment</item>
+        <item name="android:textColor">@color/weather_segment_text</item>
+        <item name="android:textSize">@dimen/text_caption</item>
+    </style>
 </resources>

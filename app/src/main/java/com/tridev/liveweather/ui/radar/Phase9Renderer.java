@@ -888,10 +888,10 @@ public final class Phase9Renderer {
         view.setScaleX(1.0f);
         view.setScaleY(1.0f);
         view.setBackgroundResource(
-                selected ? R.drawable.bg_weather_chip_selected : R.drawable.bg_weather_chip
+                selected ? R.drawable.bg_weather_button_primary : R.drawable.bg_weather_chip
         );
         view.setTextColor(activity.getColor(
-                selected ? R.color.weather_aqua : R.color.weather_text_primary
+                selected ? R.color.weather_on_champagne : R.color.weather_text_primary
         ));
         view.setTypeface(Typeface.DEFAULT, selected ? Typeface.BOLD : Typeface.NORMAL);
         String label = String.valueOf(view.getText());
