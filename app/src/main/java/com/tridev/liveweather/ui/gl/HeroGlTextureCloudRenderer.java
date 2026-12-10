@@ -32,6 +32,8 @@ public final class HeroGlTextureCloudRenderer {
             "uniform float uMaskEnabled;",
             "uniform vec2 uResolution;",
             "uniform float uTime;",
+            "uniform float uWallpaper;",
+            "uniform vec2 uWallpaperCloudFlow;",
             "uniform float uCloud;",
             "uniform float uDensity;",
             "uniform float uFarLayer;",
@@ -103,6 +105,8 @@ public final class HeroGlTextureCloudRenderer {
             "  float base=clamp(uCloud*0.75+uDensity*0.25,0.0,1.0);",
             "  vec2 wind=vec2(sin(uWindDir),cos(uWindDir)*0.24);",
             "  vec2 flow=-wind*uTime*(0.003+0.014*uWind+wetCover*(0.014+0.014*uWind));",
+            "  float nightRain=uWallpaper*wetCover*(1.0-smoothstep(-12.0,-3.0,uSunAltitude));",
+            "  flow=mix(flow,uWallpaperCloudFlow,uWallpaper);",
             "  vec2 pan=vec2((uParallax-0.5)*0.09,0.0);",
             "  vec4 sum=vec4(0.0);",
             "  over(sum,layer(p,flow*0.36+pan*0.28+vec2(0.17,0.11),lightDir,base*0.57+uFarLayer*0.38,0.20,0.86,0.75));",
@@ -117,6 +121,7 @@ public final class HeroGlTextureCloudRenderer {
             "  gray*=mix(0.23,1.0,smoothstep(-13.0,10.0,uSunAltitude));",
             "  float bands=noiseAt(p*vec2(0.88,1.25)+flow*0.78+vec2(0.32,0.14));",
             "  gray*=0.76+ceilingTexture*0.30+bands*0.20;",
+            "  gray+=nightRain*vec3(0.045,0.052,0.062)*(ceilingTexture-0.35+bands*0.28);",
             "  sum.rgb=mix(sum.rgb,sum.rgb*mix(0.96,0.69,rainy),wetCover);",
             "  sum.rgb+=gray*blanket*(1.0-sum.a);",
             "  sum.a+=blanket*(1.0-sum.a);",
@@ -134,6 +139,12 @@ public final class HeroGlTextureCloudRenderer {
     private int uMaskEnabled;
     private int uResolution;
     private int uTime;
+    private int uWallpaper;
+    private int uWallpaperCloudFlow;
+    private long lastCloudNanos;
+    private float cloudFlowX;
+    private float cloudFlowY;
+    private boolean wallpaperMotion;
     private int uCloud;
     private int uDensity;
     private int uFarLayer;
@@ -174,6 +185,10 @@ public final class HeroGlTextureCloudRenderer {
         detailScale = clamp(value, 0.5f, 1f);
     }
 
+    void setWallpaperMotion(boolean enabled) {
+        wallpaperMotion = enabled;
+    }
+
     public void onSurfaceCreated() {
         program = createProgram(VS, FS);
         texture = GlDeterministicTextureFactory.createCloudNoiseTexture();
@@ -183,6 +198,8 @@ public final class HeroGlTextureCloudRenderer {
         uMaskEnabled = u("uMaskEnabled");
         uResolution = u("uResolution");
         uTime = u("uTime");
+        uWallpaper = u("uWallpaper");
+        uWallpaperCloudFlow = u("uWallpaperCloudFlow");
         uCloud = u("uCloud");
         uDensity = u("uDensity");
         uFarLayer = u("uFarLayer");
@@ -203,6 +220,9 @@ public final class HeroGlTextureCloudRenderer {
         uMoonPos = u("uMoonPos");
         uMoonVis = u("uMoonVis");
         startNanos = System.nanoTime();
+        lastCloudNanos = startNanos;
+        cloudFlowX = 0f;
+        cloudFlowY = 0f;
         GLES20.glDisable(GLES20.GL_DEPTH_TEST);
         GLES20.glDisable(GLES20.GL_CULL_FACE);
     }
@@ -237,7 +257,13 @@ public final class HeroGlTextureCloudRenderer {
         GLES20.glUniform1f(uMaskEnabled, skyMask == 0 ? 0f : 1f);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
         GLES20.glUniform2f(uResolution, width, height);
-        GLES20.glUniform1f(uTime, (System.nanoTime() - startNanos) / 1_000_000_000f);
+        GLES20.glUniform1f(uWallpaper, wallpaperMotion ? 1f : 0f);
+        long now = System.nanoTime();
+        GLES20.glUniform1f(uTime, (now - startNanos) / 1_000_000_000f);
+        if (wallpaperMotion) {
+            advanceCloudFlow(scene, now);
+            GLES20.glUniform2f(uWallpaperCloudFlow, cloudFlowX, cloudFlowY);
+        }
         GLES20.glUniform1f(uCloud, scene.cloudCover);
         GLES20.glUniform1f(uDensity, scene.cloudDensity);
         GLES20.glUniform1f(uFarLayer, scene.cloudFarLayer);
@@ -265,6 +291,25 @@ public final class HeroGlTextureCloudRenderer {
         GLES20.glDisableVertexAttribArray(aPosition);
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0);
         GLES20.glDisable(GLES20.GL_BLEND);
+    }
+
+    private void advanceCloudFlow(GlSceneSnapshot scene, long now) {
+        float dt = Math.min(0.10f, (now - lastCloudNanos) / 1_000_000_000f);
+        lastCloudNanos = now;
+        float rain = Math.max(scene.rainIntensity, scene.drizzleIntensity * 0.6f);
+        float wet = Math.max(smoothStep(0.009f, 0.055f, rain), scene.stormIntensity);
+        float nightRain = wet * (1f - smoothStep(-12f, -3f, scene.sunAltitude));
+        float speed = 0.003f + 0.014f * scene.windStrength
+                + wet * (0.014f + 0.014f * scene.windStrength);
+        float windX = -(float) Math.sin(scene.windDirectionRadians) * speed;
+        float windY = -(float) Math.cos(scene.windDirectionRadians) * speed * 0.24f;
+        cloudFlowX += dt * (windX * (1f - nightRain) - 0.009f * nightRain);
+        cloudFlowY += dt * (windY * (1f - nightRain) + 0.0009f * nightRain);
+    }
+
+    private static float smoothStep(float start, float end, float value) {
+        float t = Math.max(0f, Math.min(1f, (value - start) / (end - start)));
+        return t * t * (3f - 2f * t);
     }
 
     public void release() {

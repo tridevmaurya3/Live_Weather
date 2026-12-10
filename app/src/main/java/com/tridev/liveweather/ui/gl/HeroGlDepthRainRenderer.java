@@ -37,6 +37,8 @@ public final class HeroGlDepthRainRenderer {
             "uniform sampler2D uNoise;",
             "uniform vec2 uResolution;",
             "uniform float uTime;",
+            "uniform float uWallpaper;",
+            "uniform float uSunAltitude;",
             "uniform float uRain;",
             "uniform float uDrizzle;",
             "uniform float uStorm;",
@@ -114,6 +116,8 @@ public final class HeroGlDepthRainRenderer {
             "  vec2 p=vec2(vUv.x,1.0-vUv.y);",
             "  float lean=sin(uWindDir)*uLeanScale;",
             "  float fall=uFallScale;",
+            "  float night=uWallpaper*(1.0-smoothstep(-12.0,-3.0,uSunAltitude));",
+            "  lean=mix(lean,clamp(lean+0.10,-0.30,0.30),night);",
             "  float rainGate=smoothstep(0.008,0.33,rain);",
             "  float fineGate=smoothstep(0.006,0.31,drizzle)*(1.0-0.7*rainGate);",
             "  float nearDrop=rainBand(p,vec2(15.0,9.0),0.98*fall,1.42,0.76,lean,0.43,0.18+rain*0.44);",
@@ -121,6 +125,7 @@ public final class HeroGlDepthRainRenderer {
             "  float farDrop=rainBand(p+vec2(0.11,0.13),vec2(41.0,26.0),0.39*fall,0.75,0.71,lean*0.66,0.29,0.41+rain*0.53);",
             "  float fine=rainBand(p+vec2(0.38,0.51),vec2(41.0,33.0),0.35*fall,0.92,0.64,lean*0.74,0.19,0.37+drizzle*0.56);",
             "  float streak=(nearDrop*(0.26+rain*0.18)+mid*(0.41+rain*0.15)+farDrop*0.27)*rainGate+fine*fineGate*0.50;",
+            "  streak*=mix(1.0,0.48,night);",
             "  float curtain=texture2D(uNoise,p*vec2(0.90,0.26)+vec2(-lean*0.18,-0.014)*uTime).r;",
             "  float stormCurtain=mix(0.46,0.82,smoothstep(0.24,0.74,curtain));",
             "  streak*=mix(1.0,stormCurtain,smoothstep(0.30,0.90,uStorm));",
@@ -130,12 +135,12 @@ public final class HeroGlDepthRainRenderer {
             "  float bright=mix(0.78,0.98,clamp(uSceneLight,0.0,1.0));",
             "  float spray=texture2D(uNoise,p*vec2(0.78,0.37)+vec2(-lean,-0.025)*uTime).r;",
             "  float veil=(0.019+spray*0.029)*smoothstep(0.37,0.95,rain)*mix(1.0,0.64,uVisibility);",
-            "  float alpha=clamp(streak+splash*0.44,0.0,0.73);",
+            "  float alpha=clamp(streak+splash*0.44*(1.0-uWallpaper),0.0,0.73);",
             "  vec3 mist=vec3(0.46,0.52,0.58);",
             "  vec3 water=vec3(bright)*mix(vec3(0.96,0.98,1.0),vec3(0.83,0.92,1.0),uStorm*0.25);",
-            "  float glassGate=smoothstep(0.015,0.16,wet);",
+            "  float glassGate=smoothstep(0.015,0.16,wet)*(1.0-uWallpaper);",
             "  float film=(0.020+0.029*wet)*glassGate;",
-            "  float droplets=glassWater(p,wet)*glassGate;",
+            "  float droplets=glassGate>0.001?glassWater(p,wet)*glassGate:0.0;",
             "  float opacity=max(0.001,alpha+veil+film+droplets);",
             "  vec3 color=(mist*(veil+film)+water*alpha+vec3(0.80,0.88,0.94)*droplets)/opacity;",
             "  gl_FragColor=vec4(color,clamp(opacity,0.0,0.82));",
@@ -148,6 +153,9 @@ public final class HeroGlDepthRainRenderer {
     private int uNoise;
     private int uResolution;
     private int uTime;
+    private int uWallpaper;
+    private int uSunAltitude;
+    private boolean wallpaperMotion;
     private int uRain;
     private int uDrizzle;
     private int uStorm;
@@ -176,6 +184,10 @@ public final class HeroGlDepthRainRenderer {
         detailScale = clamp(value, 0.5f, 1f);
     }
 
+    void setWallpaperMotion(boolean enabled) {
+        wallpaperMotion = enabled;
+    }
+
     public void onSurfaceCreated() {
         program = createProgram(VS, FS);
         noiseTexture = GlDeterministicTextureFactory.createCloudNoiseTexture();
@@ -183,6 +195,8 @@ public final class HeroGlDepthRainRenderer {
         uNoise = u("uNoise");
         uResolution = u("uResolution");
         uTime = u("uTime");
+        uWallpaper = u("uWallpaper");
+        uSunAltitude = u("uSunAltitude");
         uRain = u("uRain");
         uDrizzle = u("uDrizzle");
         uStorm = u("uStorm");
@@ -222,6 +236,8 @@ public final class HeroGlDepthRainRenderer {
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, noiseTexture);
         GLES20.glUniform1i(uNoise, 0);
         GLES20.glUniform2f(uResolution, width, height);
+        GLES20.glUniform1f(uWallpaper, wallpaperMotion ? 1f : 0f);
+        GLES20.glUniform1f(uSunAltitude, state.sunAltitude);
         GLES20.glUniform1f(uTime, renderSeconds);
         GLES20.glUniform1f(uRain, state.rainIntensity);
         GLES20.glUniform1f(uDrizzle, state.drizzleIntensity);

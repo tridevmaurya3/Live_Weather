@@ -32,6 +32,16 @@ public final class HeroGlPipeline {
     private final HeroGlPortableStormRenderer stormRenderer = new HeroGlPortableStormRenderer();
     private final HeroGlDepthRainRenderer rainRenderer = new HeroGlDepthRainRenderer();
     private final HeroGlSnowRenderer snowRenderer = new HeroGlSnowRenderer();
+    public HeroGlPipeline() {
+        this(false);
+    }
+
+    public HeroGlPipeline(boolean wallpaper) {
+        worldRenderer.setWallpaperMotion(wallpaper);
+        cloudRenderer.setWallpaperMotion(wallpaper);
+        rainRenderer.setWallpaperMotion(wallpaper);
+    }
+
     private final HeroGlDiagnostics diagnostics = new HeroGlDiagnostics();
     private final GlSceneTransitionController transitionController = new GlSceneTransitionController();
     private final SnowSurfaceController snowSurfaceController = new SnowSurfaceController();

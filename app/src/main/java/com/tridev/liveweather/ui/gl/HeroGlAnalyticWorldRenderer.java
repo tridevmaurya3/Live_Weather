@@ -73,6 +73,8 @@ public final class HeroGlAnalyticWorldRenderer {
             "uniform float uWind;",
             "uniform float uWindDir;",
             "uniform float uTime;",
+            "uniform float uWallpaper;",
+            "uniform vec3 uLakeMotion;",
             "uniform float uDetail;",
             "uniform float uGroundWetness;",
             "uniform float uPuddleCoverage;",
@@ -108,6 +110,23 @@ public final class HeroGlAnalyticWorldRenderer {
             " float openWater=smoothstep(0.535,0.595,p.y)*(1.0-smoothstep(0.83,0.98,p.y));",
             " return openWater*smoothstep(0.020,0.083,sampleColor.b-sampleColor.r);",
             "}",
+            "float lakeImpact(vec2 p,float amount,float depth){",
+            " vec2 q=p*vec2(26.0,36.0);",
+            " vec2 cell=floor(q);",
+            " float seed=fract(52.9829189*fract(dot(cell,vec2(0.06711056,0.00583715))));",
+            " float age=fract(uTime/mix(0.55,0.90,seed)+seed*13.7);",
+            " vec2 center=vec2(0.28+seed*0.44,0.30+fract(seed*7.31)*0.40);",
+            " float d=length((fract(q)-center)*vec2(1.0,1.55));",
+            " float radius=age*mix(0.15,0.29,depth);",
+            " float ring=1.0-smoothstep(0.025,0.060,abs(d-radius));",
+            " return ring*sin(age*3.141593)*(1.0-age)*smoothstep(seed-0.12,seed+0.12,amount);",
+            "}",
+            "vec3 wallpaperWave(vec2 p,float depth){",
+            " float perspective=log(1.0+3.0*depth);",
+            " float a=17.0*perspective+p.x*8.3-uLakeMotion.x;",
+            " float b=22.0*perspective-p.x*13.3-uLakeMotion.y;",
+            " return vec3(0.38*cos(a)+0.3*sin(b),sin(a)+0.40*sin(b),cos(a)+0.40*cos(b));",
+            "}",
             "vec4 terrainPhoto(vec2 p,float modeId){",
             " float tile=modeId==2.0?0.0:modeId==3.0?1.0:modeId==7.0?2.0:3.0;",
             " float depth=smoothstep(0.36,1.0,p.y);",
@@ -131,6 +150,7 @@ public final class HeroGlAnalyticWorldRenderer {
             "  base=mix(base,displaced,mask);",
             "  base*=1.0+bend*breeze*mask*0.055;",
             " }",
+            " float lakeHighlight=0.0;",
             " if(tile==3.0){",
             "  float water=lakeCoverage(p,base)*opacity;",
             "  if(water>0.02){",
@@ -138,10 +158,23 @@ public final class HeroGlAnalyticWorldRenderer {
             "   float wave=sin(p.y*260.0+p.x*11.0+t*2.6+sin(p.x*17.0-t)*1.45);",
             "   float cross=sin(p.y*415.0-p.x*29.0-t*3.4);",
             "   vec2 offset=vec2(wave*0.0014,(wave+cross*0.38)*0.0011)*(0.25+breeze*0.75);",
+            "   vec3 motion=vec3(0.0);",
+            "   float waterDepth=clamp((p.y-0.535)/0.40,0.0,1.0);",
+            "   if(uWallpaper>0.5){",
+            "    motion=wallpaperWave(p,waterDepth);",
+            "    offset=motion.xy*uLakeMotion.z*(0.16+0.84*waterDepth)*vec2(0.00046,0.00124);",
+            "   }",
             "   vec3 reflected=texture2D(uLandscape,uv+offset).rgb;",
             "   float mask=water*lakeCoverage(p,reflected);",
             "   base=mix(base,reflected,mask);",
-            "   base*=1.0+water*(wave*0.073+cross*0.036)*(0.38+breeze*0.62);",
+            "   if(uWallpaper>0.5){",
+            "    float rain=max(uRain,uDrizzle*0.65);",
+            "    float impact=rain>0.01?lakeImpact(p,rain,waterDepth):0.0;",
+            "    base+=water*motion.z*uLakeMotion.z*waterDepth*0.004;",
+            "    lakeHighlight=water*impact*0.045;",
+            "   }else{",
+            "    base*=1.0+water*(wave*0.073+cross*0.036)*(0.38+breeze*0.62);",
+            "   }",
             "  }",
             " }",
             " float day=smoothstep(-10.0,12.0,uSunAltitude);",
@@ -162,6 +195,7 @@ public final class HeroGlAnalyticWorldRenderer {
             " float clear=mix(uFarTransmission,uNearTransmission,depth);",
             " float mist=clamp((1.0-clear)*0.75+uFog*(1.0-depth)*0.44,0.0,0.92);",
             " color=mix(color,uHorizonLight*mix(0.58,0.86,day),mist);",
+            " color+=vec3(0.60,0.75,0.92)*lakeHighlight*(1.0-mist);",
             " return vec4(color,opacity);",
             "}",
             "float photoSupported(float id){return (id==2.0||id==3.0||id==5.0||id==7.0)?uLandscapeReady:0.0;}",
@@ -399,6 +433,15 @@ public final class HeroGlAnalyticWorldRenderer {
             " waterC=mix(waterC,waterC*vec3(0.78,0.88,0.94),wetTruth*0.08);",
             " waterC+=vec3(0.025,0.038,0.050)*(wave*0.55+wave2*0.32+microWave*0.13*microContrast*microVisibility);",
             " waterC+=vec3(0.030,0.040,0.045)*rainDimple*precip*0.025*detailMid*microVisibility;",
+            " if(uWallpaper>0.5 && water>0.0){",
+            "  float waterDepth=smoothstep(0.885+riverShift,1.0,p.y);",
+            "  vec3 travel=wallpaperWave(p,waterDepth);",
+            "  float impact=precip>0.01?lakeImpact(p,precip,waterDepth):0.0;",
+            "  waterC-=vec3(0.025,0.038,0.050)*(wave*0.55+wave2*0.32+microWave*0.13*microContrast*microVisibility);",
+            "  waterC-=vec3(0.030,0.040,0.045)*rainDimple*precip*0.025*detailMid*microVisibility;",
+            "  waterC+=vec3(0.66,0.80,1.0)*(travel.z*uLakeMotion.z*waterDepth*0.004+impact*0.022);",
+            "  microWave=0.5+travel.z*0.18;",
+            " }",
             " color=mix(color,waterC,water*(0.64-haze*0.18));alpha=max(alpha,water*0.55);",
             " float waterGlint=water*(1.0-uFog*0.72)*(0.5+0.5*microWave)*(0.008+uSunVis*0.020+uMoonVis*night*0.008);",
             " vec3 waterGlintC=mix(vec3(0.17,0.24,0.30),vec3(0.52,0.60,0.63),light);",
@@ -544,6 +587,10 @@ public final class HeroGlAnalyticWorldRenderer {
     private int uWind;
     private int uWindDir;
     private int uTime;
+    private int uLakeMotion;
+    private final WallpaperLakeMotion lakeMotion = new WallpaperLakeMotion();
+    private int uWallpaper;
+    private boolean wallpaperMotion;
     private int uDetail;
     private int uGroundWetness;
     private int uPuddleCoverage;
@@ -587,6 +634,10 @@ public final class HeroGlAnalyticWorldRenderer {
         detailScale = clamp(value, 0.5f, 1f);
     }
 
+    void setWallpaperMotion(boolean enabled) {
+        wallpaperMotion = enabled;
+    }
+
     public void onSurfaceCreated() {
         program = createProgram(VS, FS);
         aPos = GLES20.glGetAttribLocation(program, "aPosition");
@@ -619,6 +670,8 @@ public final class HeroGlAnalyticWorldRenderer {
         uWind = u("uWind");
         uWindDir = u("uWindDir");
         uTime = u("uTime");
+        uWallpaper = u("uWallpaper");
+        uLakeMotion = u("uLakeMotion");
         uDetail = u("uDetail");
         uGroundWetness = u("uGroundWetness");
         uPuddleCoverage = u("uPuddleCoverage");
@@ -711,6 +764,13 @@ public final class HeroGlAnalyticWorldRenderer {
         GLES20.glUniform1f(uParallax, scene.parallax);
         GLES20.glUniform1f(uWind, scene.windStrength);
         GLES20.glUniform1f(uWindDir, scene.windDirectionRadians);
+        GLES20.glUniform1f(uWallpaper, wallpaperMotion ? 1f : 0f);
+        if (wallpaperMotion) {
+            lakeMotion.advance(scene.windStrength, scene.rainIntensity, scene.drizzleIntensity,
+                    scene.stormIntensity, wetnessDeltaSeconds);
+            GLES20.glUniform3f(uLakeMotion, lakeMotion.phase(), lakeMotion.crossPhase(),
+                    lakeMotion.amplitude());
+        }
         GLES20.glUniform1f(uTime, (nowNanos - startNanos) / 1_000_000_000f);
         GLES20.glUniform1f(uDetail, detailScale);
         GLES20.glUniform1f(uGroundWetness, groundWetnessController.getWetness());

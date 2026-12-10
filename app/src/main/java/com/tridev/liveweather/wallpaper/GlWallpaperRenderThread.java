@@ -43,7 +43,7 @@ public final class GlWallpaperRenderThread {
     private final Handler handler;
     private final WallpaperMediaRenderer mediaRenderer;
     private boolean mediaEffects;
-    private final HeroGlPipeline pipeline = new HeroGlPipeline();
+    private final HeroGlPipeline pipeline = new HeroGlPipeline(true);
     private final AdaptiveFrameTimeGuard frameTimeGuard = new AdaptiveFrameTimeGuard();
 
     private EGLDisplay display = EGL14.EGL_NO_DISPLAY;
