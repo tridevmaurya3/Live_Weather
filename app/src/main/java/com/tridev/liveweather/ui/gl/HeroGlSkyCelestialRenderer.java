@@ -63,7 +63,56 @@ public final class HeroGlSkyCelestialRenderer {
             "uniform float uHaze;",
             "uniform float uVisibility;",
             "uniform float uThermal;",
+            "uniform float uWallpaperCelestial;",
             "",
+            // Distances in the approved reference's 594-pixel-high frame.
+            "float celestialExtinction(float haze,float low){",
+            "  return exp(-haze*(1.05+0.65*low));",
+            "}",
+            "vec3 wallpaperCelestial(vec3 color,vec2 p,float aspect){",
+            "  float haze=clamp(max(uHaze,uFog*0.92)+(1.0-uVisibility)*0.22,0.0,1.0);",
+            "  float lowSun=1.0-smoothstep(3.0,21.0,uSunAltitude);",
+            "  float sunGate=smoothstep(-0.85,-0.18,uSunAltitude);",
+            "  if(sunGate>0.0){",
+            "    float d=length((p-uSunPos)*vec2(aspect,1.0))*594.0;",
+            "    float transmission=celestialExtinction(haze,lowSun)*sunGate;",
+            "    vec3 disc=mix(vec3(1.0,0.985,0.91),vec3(1.0,0.48,0.20),lowSun*0.91);",
+            "    vec3 glow=mix(vec3(1.0,0.82,0.51),vec3(1.0,0.41,0.17),lowSun);",
+            "    float core=1.0-smoothstep(10.4+haze*2.0,12.3+haze*4.0,d);",
+            "    float halo=0.25*exp(-d/(17.0+12.0*haze))+0.084*exp(-d/(52.0+37.0*haze));",
+            "    color=mix(color,clamp(color+glow*halo,0.0,1.0),transmission);",
+            "    color=mix(color,disc,core*transmission);",
+            "  }",
+            "  float moonGate=smoothstep(-0.55,0.35,uMoonAltitude);",
+            "  float day=smoothstep(-2.0,13.0,uSunAltitude);",
+            "  float phase=clamp(uMoonIllum,0.0,1.0);",
+            "  moonGate*=mix(smoothstep(0.002,0.006,phase),smoothstep(0.006,0.035,phase),day);",
+            "  if(moonGate>0.0){",
+            "    float lowMoon=1.0-smoothstep(3.0,21.0,uMoonAltitude);",
+            "    float transmission=celestialExtinction(haze,lowMoon)*moonGate;",
+            "    vec2 q=(p-uMoonPos)*vec2(aspect,1.0)*(594.0/15.0);",
+            "    float r=length(q);",
+            "    vec3 glow=mix(vec3(0.44,0.60,0.83),vec3(0.93,0.50,0.27),lowMoon);",
+            "    color+=glow*(0.048+0.028*haze)*transmission*exp(-15.0*r/(22.0+20.0*haze))",
+            "        *smoothstep(0.0,0.45,phase)*(1.0-day);",
+            "    if(r<1.02){",
+            "      float z=sqrt(max(0.0,1.0-r*r));",
+            "      float face=2.0*phase-1.0;",
+            "      float side=dot(q,vec2(cos(uMoonRotation),sin(uMoonRotation)));",
+            "      float incident=side*sqrt(max(0.0,1.0-face*face))+z*face;",
+            "      float lit=smoothstep(-0.035,0.035,incident);",
+            "      float light=0.020+lit*(0.57+0.37*pow(max(0.0,incident),0.58));",
+            "      vec3 disc=mix(vec3(0.87,0.94,1.0),vec3(1.0,0.62,0.34),lowMoon*0.72);",
+            "      float albedo=texture2D(uMoonSurface,clamp(q*0.46+0.5,0.0,1.0)).r;",
+            "      float textureLight=mix(0.66,0.38+0.62*albedo,uMoonSurfaceReady);",
+            "      vec3 lunar=disc*light*(0.72+0.28*z)*textureLight;",
+            "      vec3 daylightMoon=mix(color,disc,lit*(0.27+0.32*textureLight));",
+            "      color=mix(color,mix(lunar,daylightMoon,day),",
+            "          (1.0-smoothstep(0.95,1.02,r))*transmission);",
+            "    }",
+            "  }",
+            "  return color;",
+            "}",
             "void main(){",
             "  vec2 p=vec2(vUv.x,1.0-vUv.y);",
             "  float aspect=uResolution.x/max(1.0,uResolution.y);",
@@ -88,6 +137,10 @@ public final class HeroGlSkyCelestialRenderer {
             "  float twilightBand=exp(-abs(p.y-0.52)*6.2-azDistance*7.0)*twilight;",
             "  sky+=vec3(0.022,0.044,0.074)*horizon*astronomicalNight*(1.0-uHaze*0.55)*0.34;",
             "  sky+=vec3(0.20,0.082,0.025)*twilightBand*mix(0.24,0.78,uVisibility)*(1.0-uFog*0.75);",
+            "  if(uWallpaperCelestial>0.5){",
+            "    gl_FragColor=vec4(clamp(wallpaperCelestial(sky,p,aspect),0.0,1.0),1.0);",
+            "    return;",
+            "  }",
             "  vec3 color=sky;",
             "",
             "  float sunVis=clamp(uSunVis,0.0,1.0);",
@@ -168,6 +221,8 @@ public final class HeroGlSkyCelestialRenderer {
     private int uHaze;
     private int uVisibility;
     private int uThermal;
+    private int uWallpaperCelestial;
+    private boolean wallpaperCelestial;
 
     @Nullable
     private volatile GlSceneSnapshot snapshot;
@@ -180,6 +235,10 @@ public final class HeroGlSkyCelestialRenderer {
 
     public void setSnapshot(@Nullable GlSceneSnapshot snapshot) {
         this.snapshot = snapshot;
+    }
+
+    void setWallpaperCelestial(boolean enabled) {
+        wallpaperCelestial = enabled;
     }
 
     public void onSurfaceCreated() {
@@ -204,6 +263,7 @@ public final class HeroGlSkyCelestialRenderer {
         uHaze = uniform("uHaze");
         uVisibility = uniform("uVisibility");
         uThermal = uniform("uThermal");
+        uWallpaperCelestial = uniform("uWallpaperCelestial");
         GLES20.glDisable(GLES20.GL_DEPTH_TEST);
         GLES20.glDisable(GLES20.GL_CULL_FACE);
     }
@@ -242,6 +302,7 @@ public final class HeroGlSkyCelestialRenderer {
         GLES20.glUniform1f(uHaze, state.airHazeIntensity);
         GLES20.glUniform1f(uVisibility, state.visibilityFactor);
         GLES20.glUniform1f(uThermal, state.thermalBias);
+        GLES20.glUniform1f(uWallpaperCelestial, wallpaperCelestial ? 1f : 0f);
 
         quadBuffer.position(0);
         GLES20.glEnableVertexAttribArray(aPosition);

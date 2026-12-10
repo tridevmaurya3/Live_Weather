@@ -56,6 +56,7 @@ public final class HeroGlAnalyticWorldRenderer {
             "uniform vec2 uMoonPos;",
             "uniform float uMoonVis;",
             "uniform float uMoonIllum;",
+            "uniform float uMoonAltitude;",
             "uniform float uCloud;",
             "uniform float uRain;",
             "uniform float uDrizzle;",
@@ -531,13 +532,13 @@ public final class HeroGlAnalyticWorldRenderer {
             " float sunDistance=length(sunDelta);",
             " float sunDiscBlock=1.0-smoothstep(0.066,0.104,sunDistance);",
             " float sunHaloBlock=(1.0-smoothstep(0.100,0.250,sunDistance))*0.72;",
-            " float sunTerrainBlock=max(sunDiscBlock,sunHaloBlock)*clamp(uSunVis,0.0,1.0);",
+            " float sunTerrainBlock=max(sunDiscBlock,sunHaloBlock)*mix(clamp(uSunVis,0.0,1.0),smoothstep(-0.85,-0.18,uSunAltitude),uWallpaper);",
             " alpha=max(alpha,celestialTerrainMask*sunTerrainBlock);",
             " vec2 moonDelta=(screenP-uMoonPos)*vec2(aspect,1.0);",
             " float moonDistance=length(moonDelta);",
             " float moonDiscBlock=1.0-smoothstep(0.062,0.094,moonDistance);",
             " float moonHaloBlock=(1.0-smoothstep(0.090,0.210,moonDistance))*0.62;",
-            " float moonTerrainBlock=max(moonDiscBlock,moonHaloBlock)*clamp(uMoonVis,0.0,1.0);",
+            " float moonTerrainBlock=max(moonDiscBlock,moonHaloBlock)*mix(clamp(uMoonVis,0.0,1.0),smoothstep(-0.55,0.35,uMoonAltitude),uWallpaper);",
             " alpha=max(alpha,celestialTerrainMask*moonTerrainBlock);",
             " float photoFrom=photoSupported(uSceneryFrom);",
             " float photoTo=photoSupported(uSceneryTo);",
@@ -570,6 +571,7 @@ public final class HeroGlAnalyticWorldRenderer {
     private int uMoonPos;
     private int uMoonVis;
     private int uMoonIll;
+    private int uMoonAltitude;
     private int uCloud;
     private int uRain;
     private int uDrizzle;
@@ -653,6 +655,7 @@ public final class HeroGlAnalyticWorldRenderer {
         uMoonPos = u("uMoonPos");
         uMoonVis = u("uMoonVis");
         uMoonIll = u("uMoonIllum");
+        uMoonAltitude = u("uMoonAltitude");
         uCloud = u("uCloud");
         uRain = u("uRain");
         uDrizzle = u("uDrizzle");
@@ -748,6 +751,7 @@ public final class HeroGlAnalyticWorldRenderer {
         GLES20.glUniform2f(uMoonPos, scene.moonX, scene.moonY);
         GLES20.glUniform1f(uMoonVis, scene.moonVisibility);
         GLES20.glUniform1f(uMoonIll, scene.moonIllumination);
+        GLES20.glUniform1f(uMoonAltitude, scene.moonAltitude);
         GLES20.glUniform1f(uCloud, scene.cloudCover);
         GLES20.glUniform1f(uRain, scene.rainIntensity);
         GLES20.glUniform1f(uDrizzle, scene.drizzleIntensity);

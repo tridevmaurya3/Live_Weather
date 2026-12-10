@@ -37,6 +37,7 @@ public final class HeroGlPipeline {
     }
 
     public HeroGlPipeline(boolean wallpaper) {
+        sceneRenderer.setWallpaperCelestial(wallpaper);
         worldRenderer.setWallpaperMotion(wallpaper);
         cloudRenderer.setWallpaperMotion(wallpaper);
         rainRenderer.setWallpaperMotion(wallpaper);

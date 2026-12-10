@@ -127,7 +127,15 @@ public final class HeroGlTextureCloudRenderer {
             "  sum.a+=blanket*(1.0-sum.a);",
             "  float fade=mix(1.0-smoothstep(0.63,0.91,p.y),1.0,wetCover);",
             "  float skyMask=mix(1.0,texture2D(uSkyMask,vUv).r,uMaskEnabled);",
-            "  gl_FragColor=vec4(sum.rgb/max(sum.a,0.001),sum.a*fade*skyMask*max(wetCover,smoothstep(0.015,0.09,uCloud)));",
+            "  float cover=max(wetCover,smoothstep(0.015,0.09,uCloud));",
+            // Apply layer transmission once, over the sky and the two celestial bodies.
+            "  float alpha=sum.a;",
+            "  if(uWallpaper>0.5){",
+            "    float opaqueCloud=smoothstep(0.70,0.90,ceilingTexture);",
+            "    float rainOpacity=mix(0.72,0.92,smoothstep(0.27,0.72,bands));",
+            "    alpha=mix(alpha*mix(0.45,1.0,overcast),mix(rainOpacity,1.0,max(opaqueCloud,uStorm)),wetCover);",
+            "  }",
+            "  gl_FragColor=vec4(sum.rgb/max(sum.a,0.001),alpha*fade*skyMask*cover);",
             "}");
 
     private final FloatBuffer quad;

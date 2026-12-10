@@ -386,7 +386,7 @@ public final class GlWallpaperRenderThread {
 
     private void refreshRealityIfNeeded() {
         long now = System.currentTimeMillis();
-        boolean regularDue = lastRealityRefresh <= 0L
+        boolean regularDue = lastRealityRefresh <= 0L || now < lastRealityRefresh
                 || now - lastRealityRefresh >= REALITY_REFRESH_MILLIS;
         boolean parallaxDue = parallaxDirty
                 && (lastParallaxCompose <= 0L
