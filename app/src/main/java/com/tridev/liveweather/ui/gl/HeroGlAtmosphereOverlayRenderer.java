@@ -35,6 +35,7 @@ public final class HeroGlAtmosphereOverlayRenderer {
             "uniform sampler2D uNoise;",
             "uniform vec2 uResolution;uniform vec2 uSunPos;uniform float uSunVis;uniform float uSunAltitude;uniform vec2 uMoonPos;uniform float uMoonVis;uniform float uMoonIllum;",
             "uniform float uCloud;uniform float uRain;uniform float uDrizzle;uniform float uFog;uniform float uStorm;uniform float uHaze;uniform float uSceneLight;uniform float uVisibility;",
+            "uniform float uWallpaper;",
             "uniform float uTime;uniform float uWind;uniform float uWindDir;uniform float uThermal;uniform float uDetail;",
             "float sampleNoise(vec2 uv){return texture2D(uNoise,fract(uv)).r;}",
             "void main(){",
@@ -52,6 +53,13 @@ public final class HeroGlAtmosphereOverlayRenderer {
             " float hazeVeil=uHaze*(0.016+0.118*horizon)*(0.90+0.10*uSceneLight);",
             " float precip=max(uRain,uDrizzle*0.55);float rainVeil=precip*(0.010+0.042*horizon);",
             " float distanceLoss=(1.0-uVisibility)*(0.014+0.126*horizon);",
+            " if(uWallpaper>0.5){",
+            "  float distanceMask=1.0-smoothstep(0.56,0.96,p.y);",
+            "  float weatherHaze=smoothstep(0.05,0.26,max(uHaze,max(uFog,1.0-uVisibility)));",
+            "  hazeVeil*=distanceMask*weatherHaze;",
+            "  distanceLoss*=distanceMask*weatherHaze;",
+            "  fogVeil*=mix(0.34,1.0,distanceMask);",
+            " }",
             " float atmospheric=clamp(fogVeil+hazeVeil+rainVeil+distanceLoss,0.0,0.46);",
             " float aerosol=clamp(uFog*0.60+uHaze*0.42+(1.0-uVisibility)*0.34+precip*0.10,0.0,1.0);",
             " float sunLow=smoothstep(0.36,0.86,uSunPos.y)*uSunVis;vec2 sp=(p-uSunPos)*vec2(aspect,1.0);",
@@ -118,6 +126,8 @@ public final class HeroGlAtmosphereOverlayRenderer {
     private int uWindDir;
     private int uThermal;
     private int uDetail;
+    private int uWallpaper;
+    private boolean wallpaper;
     private volatile float detailScale=1f;
     @Nullable private volatile GlSceneSnapshot snapshot;
 
@@ -125,6 +135,10 @@ public final class HeroGlAtmosphereOverlayRenderer {
         ByteBuffer bytes=ByteBuffer.allocateDirect(QUAD.length*4).order(ByteOrder.nativeOrder());
         quadBuffer=bytes.asFloatBuffer();
         quadBuffer.put(QUAD).position(0);
+    }
+
+    void setWallpaper(boolean wallpaper) {
+        this.wallpaper = wallpaper;
     }
 
     public void setSnapshot(@Nullable GlSceneSnapshot snapshot){this.snapshot=snapshot;}
@@ -135,6 +149,7 @@ public final class HeroGlAtmosphereOverlayRenderer {
         noiseTexture=GlDeterministicTextureFactory.createCloudNoiseTexture();
         aPosition=GLES20.glGetAttribLocation(program,"aPosition");
         uNoise=uniform("uNoise");
+        uWallpaper=uniform("uWallpaper");
         uResolution=uniform("uResolution");uSunPos=uniform("uSunPos");uSunVis=uniform("uSunVis");uSunAltitude=uniform("uSunAltitude");uMoonPos=uniform("uMoonPos");uMoonVis=uniform("uMoonVis");uMoonIllum=uniform("uMoonIllum");
         uCloud=uniform("uCloud");uRain=uniform("uRain");uDrizzle=uniform("uDrizzle");uFog=uniform("uFog");uStorm=uniform("uStorm");uHaze=uniform("uHaze");uSceneLight=uniform("uSceneLight");uVisibility=uniform("uVisibility");
         uTime=uniform("uTime");uWind=uniform("uWind");uWindDir=uniform("uWindDir");uThermal=uniform("uThermal");uDetail=uniform("uDetail");
@@ -154,6 +169,7 @@ public final class HeroGlAtmosphereOverlayRenderer {
         GLES20.glUniform2f(uResolution,width,height);GLES20.glUniform2f(uSunPos,s.sunX,s.sunY);GLES20.glUniform1f(uSunVis,s.sunVisibility);GLES20.glUniform1f(uSunAltitude,s.sunAltitude);GLES20.glUniform2f(uMoonPos,s.moonX,s.moonY);GLES20.glUniform1f(uMoonVis,s.moonVisibility);GLES20.glUniform1f(uMoonIllum,s.moonIllumination);
         GLES20.glUniform1f(uCloud,s.cloudCover);GLES20.glUniform1f(uRain,s.rainIntensity);GLES20.glUniform1f(uDrizzle,s.drizzleIntensity);GLES20.glUniform1f(uFog,s.fogIntensity);GLES20.glUniform1f(uStorm,s.stormIntensity);GLES20.glUniform1f(uHaze,s.airHazeIntensity);GLES20.glUniform1f(uSceneLight,s.sceneLight);GLES20.glUniform1f(uVisibility,s.visibilityFactor);
         GLES20.glUniform1f(uTime,renderSeconds);GLES20.glUniform1f(uWind,s.windStrength);GLES20.glUniform1f(uWindDir,s.windDirectionRadians);GLES20.glUniform1f(uThermal,s.thermalBias);GLES20.glUniform1f(uDetail,detailScale);
+        GLES20.glUniform1f(uWallpaper,wallpaper?1f:0f);
         quadBuffer.position(0);GLES20.glEnableVertexAttribArray(aPosition);GLES20.glVertexAttribPointer(aPosition,2,GLES20.GL_FLOAT,false,0,quadBuffer);GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP,0,4);GLES20.glDisableVertexAttribArray(aPosition);
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D,0);GLES20.glDisable(GLES20.GL_BLEND);
     }
